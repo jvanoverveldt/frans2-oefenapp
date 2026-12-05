@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Nieuwe spreekmodus **Reactiedrill (1 zin)** als opstap naar het volledige examengesprek: audio-first Franse vragen (met *Herhaal*, *Trager*, optionele *Toon vraagtekst* en *Reactiestarters*), directe 1-zin microfoonreactie (tu/vous), gerichte B1-recast en verplichte korte herhaalstap (*oral uptake*) bij fouten.
+- Aparte teller en kaart voor **Reactiedrill (1 zin)** op het Dashboard onder *Taalbasis* (zonder de weging van het 30%-examengesprek te beïnvloeden) en volledige opslag in het *Spreekarchief*.
+
 ## 1.0.5
 
 - Slimme selectie van Franse voorleesstemmen voor zowel Woordenschat als Spreken & Gesprek (met `voiceschanged`-preload, `fr-FR`/`fr_FR`-herkenning en voorkeur voor natuurlijke/neurale stemmen).

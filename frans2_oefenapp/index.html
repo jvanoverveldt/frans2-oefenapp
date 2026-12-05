@@ -55,7 +55,7 @@
       <div class="section-header" style="margin-top:0;">
         <div>
           <h2>Taalbasis (voorbereiding)</h2>
-          <span class="muted">Woordenschat en grammatica vormen de basis voor schrijven en spreken</span>
+          <span class="muted">Woordenschat, grammatica en spreekreacties vormen de basis voor schrijven en spreken</span>
         </div>
       </div>
       <div class="base-grid" id="dashboard-base-cards"></div>
@@ -203,6 +203,21 @@
           <div class="drill-field">
             <label for="speak-doel-select">Communicatief doel</label>
             <select id="speak-doel-select" class="input"></select>
+          </div>
+          <div class="drill-field hidden" id="speak-register-field">
+            <label for="speak-register-select">Register</label>
+            <select id="speak-register-select" class="input">
+              <option value="mix">Mix (tu &amp; vous)</option>
+              <option value="tu">Informeel (tu)</option>
+              <option value="vous">Formeel (vous)</option>
+            </select>
+          </div>
+          <div class="drill-field hidden" id="speak-count-field">
+            <label for="speak-drill-count">Aantal vragen</label>
+            <select id="speak-drill-count" class="input">
+              <option value="5">5 reacties</option>
+              <option value="8">8 reacties</option>
+            </select>
           </div>
           <div class="btn-row">
             <button id="btn-speak-random" class="btn btn-secondary" type="button" title="Kies willekeurig thema en doel">🎲 Willekeurig</button>

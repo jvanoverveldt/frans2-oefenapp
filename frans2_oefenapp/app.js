@@ -43,9 +43,11 @@ const App = {
     openArchiveId: null,
   },
   speak: {
-    mode: "monoloog", // "monoloog" | "gesprek_oefen" | "gesprek_examen"
+    mode: "reactiedrill", // "reactiedrill" | "monoloog" | "gesprek_oefen" | "gesprek_examen"
     wfId: "wf20",
     doelId: "vertellen",
+    rdRegister: "mix", // "mix" | "tu" | "vous"
+    rdCount: 5,
     loading: false,
     busy: false,
     helperOpen: false,
@@ -59,7 +61,8 @@ const App = {
     recStartMs: 0,
     recTickId: null,
     recSeconds: 0,
-    recMode: null, // "monoloog" | "gesprek"
+    recMode: null, // "monoloog" | "gesprek" | "reactie" | "reactie_uptake"
+    reaction: null,
     monologue: null,
     dialogue: null,
     openArchiveId: null,
@@ -774,6 +777,19 @@ function switchTab(tabId) {
 
 /* ---------- Tab 1: Overzicht (enkel hoofdonderdelen) ---------- */
 
+function getReactionDrillStats() {
+  const drills = (App.progress?.evaluaties || []).filter((e) => e.domein === "reactiedrill");
+  const sessions = drills.length;
+  const totalItems = drills.reduce((s, d) => s + Number(d.totalCount || (d.items || []).length || 0), 0);
+  const firstTryGood = drills.reduce((s, d) => s + Number(d.firstTryGoodCount || 0), 0);
+  const repeatedCount = Math.max(0, totalItems - firstTryGood);
+  const goodPct = totalItems ? Math.round((firstTryGood / totalItems) * 100) : 0;
+  const repeatedPct = totalItems ? Math.min(100 - goodPct, Math.round((repeatedCount / totalItems) * 100)) : 0;
+  const lastScore = sessions ? Number(drills[sessions - 1].scorePct || 0) : null;
+  const avgScore = sessions ? Math.round(drills.reduce((s, d) => s + Number(d.scorePct || 0), 0) / sessions) : null;
+  return { sessions, totalItems, firstTryGood, repeatedCount, goodPct, repeatedPct, lastScore, avgScore };
+}
+
 function renderDashboard() {
   if (!App.curriculum || !App.progress) return;
   const wfList = App.curriculum.woordvelden;
@@ -793,6 +809,11 @@ function renderDashboard() {
   const grPracticing = grStats.filter((m) => m.status === "oefenen").length;
   const grBarMastered = Math.round((grMastered / Math.max(1, grAll.length)) * 100);
   const grBarProgress = Math.round((grPracticing / Math.max(1, grAll.length)) * 100);
+
+  const rd = getReactionDrillStats();
+  const rdFooter = rd.sessions
+    ? `Laatste reeks: <strong>${scoreToCategory(rd.lastScore).label}</strong> · Gem.: <strong>${scoreToCategory(rd.avgScore).label}</strong>`
+    : "Luister & reageer vlot in 1 zin (tu/vous)";
 
   document.getElementById("dashboard-base-cards").innerHTML = `
     <div class="exam-card">
@@ -817,6 +838,18 @@ function renderDashboard() {
       <div class="exam-footer">
         <span class="muted">2 dagen niveau Goed = Beheerst</span>
         <button class="btn btn-primary btn-sm" type="button" data-goto-tab="grammar">Naar Grammatica →</button>
+      </div>
+    </div>
+    <div class="exam-card">
+      <div class="exam-card-top">
+        <h3>Reactiedrill (1 zin)</h3>
+        <span class="weight-pill">${rd.sessions} ${rd.sessions === 1 ? "reeks" : "reeksen"} · ${rd.totalItems} zinnen</span>
+      </div>
+      ${renderStackedBar(rd.goodPct, rd.repeatedPct)}
+      ${renderBarLegend(`Meteen Goed: ${rd.firstTryGood}/${rd.totalItems}`, `Herhaald: ${rd.repeatedCount}`)}
+      <div class="exam-footer">
+        <span class="muted">${rdFooter}</span>
+        <button class="btn btn-primary btn-sm" type="button" data-goto-tab="spreken" data-goto-speak-mode="reactiedrill">Naar Reactiedrill →</button>
       </div>
     </div>
   `;
@@ -876,7 +909,7 @@ function renderDashboard() {
       const catBadge = e.poging2
         ? `${renderCategoryBadge(e.poging1.scorePct)} → ${renderCategoryBadge(e.poging2.scorePct)}`
         : renderCategoryBadge(e.scorePct);
-      const clickable = e.id && (e.domein === "schrijven" || e.domein === "monoloog" || e.domein === "gesprek");
+      const clickable = e.id && (e.domein === "schrijven" || e.domein === "monoloog" || e.domein === "gesprek" || e.domein === "reactiedrill");
       return `
       <div class="history-row${clickable ? " clickable" : ""}" ${clickable ? `data-open-eval="${escapeHtml(e.id)}" data-open-eval-domain="${escapeHtml(e.domein)}"` : ""}>
         <div>
@@ -2629,6 +2662,7 @@ function handleWritingWorkspaceClick(e) {
 /* ---------- Tab 3: Spreken & Gesprek (38% · Gemini Audio + Fallback) ---------- */
 
 const SPEAKING_MODES = [
+  { id: "reactiedrill", label: "Reactiedrill (1 zin)", strict: false },
   { id: "monoloog", label: "Monoloog (Thuisopdracht · 8%)", strict: false },
   { id: "gesprek_oefen", label: "Gesprek — Oefenmodus (30%)", strict: false },
   { id: "gesprek_examen", label: "Gesprek — Strikte Examenmodus (30%)", strict: true },
@@ -2777,6 +2811,10 @@ async function startAudioRecording(mode) {
           renderSpeakingModule();
         } else if (finishedMode === "gesprek" && App.speak.dialogue) {
           await sendDialogueTurn({ audioBase64: base64, audioMime: rawMime });
+        } else if (finishedMode === "reactie" && App.speak.reaction) {
+          await submitReactionAnswer({ audioBase64: base64, audioMime: rawMime });
+        } else if (finishedMode === "reactie_uptake" && App.speak.reaction) {
+          await submitReactionUptake({ audioBase64: base64, audioMime: rawMime });
         }
       } catch (err) {
         showSpeakError(err.message);
@@ -2785,7 +2823,7 @@ async function startAudioRecording(mode) {
     };
 
     recorder.start(250);
-    const maxSec = mode === "monoloog" ? 180 : 90;
+    const maxSec = mode === "monoloog" ? 180 : mode === "gesprek" ? 90 : 30;
     App.speak.recTickId = setInterval(() => {
       App.speak.recSeconds = Math.floor((Date.now() - App.speak.recStartMs) / 1000);
       const el = document.getElementById("speak-rec-timer");
@@ -2826,6 +2864,10 @@ async function handleAudioFileUpload(file, mode) {
       renderSpeakingModule();
     } else if (mode === "gesprek" && App.speak.dialogue) {
       await sendDialogueTurn({ audioBase64: base64, audioMime: mime });
+    } else if (mode === "reactie" && App.speak.reaction) {
+      await submitReactionAnswer({ audioBase64: base64, audioMime: mime });
+    } else if (mode === "reactie_uptake" && App.speak.reaction) {
+      await submitReactionUptake({ audioBase64: base64, audioMime: mime });
     }
   } catch (err) {
     showSpeakError(err.message);
@@ -2834,16 +2876,28 @@ async function handleAudioFileUpload(file, mode) {
 
 function initSpeakingModule() {
   const wfSel = document.getElementById("speak-wf-select");
-  wfSel.innerHTML = App.curriculum.woordvelden
-    .map((wf) => `<option value="${wf.id}">${String(wf.nummer).padStart(2, "0")} · ${escapeHtml(wf.titel_nl)}</option>`)
-    .join("");
-  wfSel.value = App.speak.wfId;
+  wfSel.innerHTML =
+    `<option value="__mix">Slimme mix (alle thema's)</option>` +
+    App.curriculum.woordvelden
+      .map((wf) => `<option value="${wf.id}">${String(wf.nummer).padStart(2, "0")} · ${escapeHtml(wf.titel_nl)}</option>`)
+      .join("");
 
   const doelSel = document.getElementById("speak-doel-select");
-  doelSel.innerHTML = App.curriculum.communicatieve_doelen
-    .map((d) => `<option value="${d.id}">${escapeHtml(d.naam)}</option>`)
-    .join("");
+  doelSel.innerHTML =
+    `<option value="__mix">Mix van alle doelen</option>` +
+    App.curriculum.communicatieve_doelen
+      .map((d) => `<option value="${d.id}">${escapeHtml(d.naam)}</option>`)
+      .join("");
+
+  App.speak.wfId = "__mix";
+  App.speak.doelId = "__mix";
+  wfSel.value = App.speak.wfId;
   doelSel.value = App.speak.doelId;
+
+  const regSel = document.getElementById("speak-register-select");
+  if (regSel) regSel.value = App.speak.rdRegister;
+  const cntSel = document.getElementById("speak-drill-count");
+  if (cntSel) cntSel.value = String(App.speak.rdCount);
 
   renderSpeakingModeBar();
 }
@@ -2854,14 +2908,41 @@ function renderSpeakingModeBar() {
     (m) => `<button type="button" class="mode-btn${m.id === App.speak.mode ? " active" : ""}" data-speak-mode="${m.id}" role="tab">${escapeHtml(m.label)}</button>`
   ).join("");
   const isStrictExam = App.speak.mode === "gesprek_examen";
-  document.querySelectorAll("#speak-setup-row .drill-field").forEach((f) => f.classList.toggle("hidden", isStrictExam));
+  const isReaction = App.speak.mode === "reactiedrill";
+
+  const wfSel = document.getElementById("speak-wf-select");
+  const doelSel = document.getElementById("speak-doel-select");
+  if (wfSel && wfSel.options[0]?.value === "__mix") {
+    wfSel.options[0].hidden = !isReaction;
+    if (!isReaction && App.speak.wfId === "__mix") {
+      App.speak.wfId = App.curriculum.woordvelden[0]?.id || "wf01";
+      wfSel.value = App.speak.wfId;
+    }
+  }
+  if (doelSel && doelSel.options[0]?.value === "__mix") {
+    doelSel.options[0].hidden = !isReaction;
+    if (!isReaction && App.speak.doelId === "__mix") {
+      App.speak.doelId = App.curriculum.communicatieve_doelen[0]?.id || "vertellen";
+      doelSel.value = App.speak.doelId;
+    }
+  }
+
+  document.querySelectorAll("#speak-setup-row .drill-field").forEach((f) => {
+    if (f.id === "speak-register-field" || f.id === "speak-count-field") {
+      f.classList.toggle("hidden", !isReaction);
+    } else {
+      f.classList.toggle("hidden", isStrictExam);
+    }
+  });
   document.getElementById("btn-speak-random").classList.toggle("hidden", isStrictExam);
   document.getElementById("btn-speak-generate").textContent =
-    App.speak.mode === "monoloog"
-      ? "✨ Genereer spreekopdracht (Monoloog)"
-      : isStrictExam
-        ? "✨ Start strikt examengesprek"
-        : "✨ Genereer gesprekscasus";
+    isReaction
+      ? "✨ Start reactiedrill"
+      : App.speak.mode === "monoloog"
+        ? "✨ Genereer spreekopdracht (Monoloog)"
+        : isStrictExam
+          ? "✨ Start strikt examengesprek"
+          : "✨ Genereer gesprekscasus";
 }
 
 function pickRandomSpeakingPair() {
@@ -2874,6 +2955,10 @@ function pickRandomSpeakingPair() {
 }
 
 async function generateSpeakingAssignment() {
+  if (App.speak.mode === "reactiedrill") {
+    await generateReactionDrill();
+    return;
+  }
   if (!canUseAi()) {
     showSpeakError("Stel eerst je Gemini API-key in via Instellingen.");
     return;
@@ -2889,10 +2974,10 @@ async function generateSpeakingAssignment() {
     const isStrictExam = App.speak.mode === "gesprek_examen";
     const wfs = App.curriculum.woordvelden;
     const doelen = App.curriculum.communicatieve_doelen;
-    const wf = isStrictExam
+    const wf = isStrictExam || App.speak.wfId === "__mix"
       ? wfs[Math.floor(Math.random() * wfs.length)]
       : (wfs.find((w) => w.id === App.speak.wfId) || wfs[0]);
-    const doel = isStrictExam
+    const doel = isStrictExam || App.speak.doelId === "__mix"
       ? doelen[Math.floor(Math.random() * doelen.length)]
       : (doelen.find((d) => d.id === App.speak.doelId) || doelen[0]);
     const sampleWords = shuffleArray(wf.woorden).slice(0, 8).map((w) => w.fr).join(", ");
@@ -3527,13 +3612,482 @@ function renderDialogueWorkspace(ws) {
   `;
 }
 
+/* ---------- Reactiedrill (1 zin · audio-first + verplichte herhaalstap) ---------- */
+
+async function generateReactionDrill() {
+  if (!canUseAi()) {
+    showSpeakError("Stel eerst je Gemini API-key in via Instellingen.");
+    return;
+  }
+  stopSpeakTimer();
+  stopAudioRecording();
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  showSpeakError("");
+  App.speak.loading = true;
+  renderSpeakingModule();
+
+  try {
+    const wfs = App.curriculum.woordvelden;
+    const doelen = App.curriculum.communicatieve_doelen;
+    const count = Number(App.speak.rdCount) === 8 ? 8 : 5;
+    const reg = App.speak.rdRegister || "mix";
+
+    let themaSpec = "";
+    let wfLabel = "Slimme mix";
+    if (App.speak.wfId === "__mix") {
+      const picked = shuffleArray(wfs).slice(0, Math.min(5, count));
+      themaSpec = `Varieer over deze alledaagse thema's: ${picked.map((w) => w.titel_nl).join(", ")}.`;
+    } else {
+      const wf = wfs.find((w) => w.id === App.speak.wfId) || wfs[0];
+      wfLabel = wf.titel_nl;
+      const sample = shuffleArray(wf.woorden).slice(0, 8).map((w) => w.fr).join(", ");
+      themaSpec = `Thema: ${wf.titel_nl} (${wf.titel_fr}). Voorbeeldwoorden: ${sample}.`;
+    }
+
+    let doelSpec = "";
+    let doelLabel = "Mix van doelen";
+    if (App.speak.doelId === "__mix") {
+      doelSpec = `Varieer over de communicatieve doelen: ${doelen.map((d) => d.naam).join(", ")}.`;
+    } else {
+      const doel = doelen.find((d) => d.id === App.speak.doelId) || doelen[0];
+      doelLabel = doel.naam;
+      doelSpec = `Communicatief doel: ${doel.naam}.`;
+    }
+
+    const regSpec =
+      reg === "tu"
+        ? `Gebruik uitsluitend het informele register ("tu", bv. vriend, klasgenoot, familielid).`
+        : reg === "vous"
+          ? `Gebruik uitsluitend het formele register ("vous", bv. verkoper, leerkracht, ober, arts, onbekende).`
+          : `Wissel duidelijk af tussen informeel ("tu") en formeel ("vous") register.`;
+
+    const prompt = [
+      `Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).`,
+      `Maak exact ${count} korte, realistische gespreksreactie-prikkels (adjacency pairs) waarop de leerling spontaan met 1 volledige Franse zin moet reageren.`,
+      themaSpec,
+      doelSpec,
+      regSpec,
+      `Regels: elke 'prompt_fr' is 1-2 korte natuurlijke Franse zinnen van de gesprekspartner (geen lange uitleg). 'context_nl' beschrijft in 1 korte NL-zin wie spreekt en wat de leerling kort moet doen (bv. beleefd weigeren + reden, mening geven + waarom, kort navragen, alternatief voorstellen). Geef bij elke vraag 2 korte, realistische B1-reactiestarters in het juiste register.`,
+      `Geef UITSLUITEND geldig JSON terug: {"vragen":[{"prompt_fr":"...","context_nl":"...","doel_nl":"kort label (2-4 woorden)","register":"tu of vous","starters":["starter 1...","starter 2..."]}]}`,
+    ].join("\n\n");
+
+    const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1200, temperature: 0.6 });
+    const rawItems = Array.isArray(res?.vragen) ? res.vragen : [];
+    if (!rawItems.length) throw new Error("Geen reactievragen ontvangen. Probeer opnieuw.");
+
+    const items = rawItems.slice(0, count).map((q) => ({
+      prompt_fr: String(q.prompt_fr || "").trim(),
+      context_nl: String(q.context_nl || "Reageer gepast in 1 volledige Franse zin.").trim(),
+      doel_nl: String(q.doel_nl || doelLabel).trim(),
+      register: String(q.register || "").toLowerCase().includes("vous") ? "vous" : "tu",
+      starters: Array.isArray(q.starters) ? q.starters.slice(0, 2).map((s) => String(s).trim()).filter(Boolean) : [],
+      textRevealed: false,
+      startersOpen: false,
+      attempt1: null,
+      attempt2: null,
+      uptakeTries: 0,
+      completed: false,
+    })).filter((q) => q.prompt_fr);
+
+    if (!items.length) throw new Error("Ongeldige vragen ontvangen. Probeer opnieuw.");
+
+    App.speak.reaction = {
+      id: `rd_${Date.now()}`,
+      wfLabel,
+      doelLabel,
+      registerPref: reg,
+      count: items.length,
+      items,
+      idx: 0,
+      finished: false,
+      saved: false,
+    };
+
+    renderSpeakingModule();
+    if (App.speak.ttsEnabled) speakExaminer(items[0].prompt_fr);
+  } catch (err) {
+    showSpeakError(err.message);
+  } finally {
+    App.speak.loading = false;
+    renderSpeakingModule();
+  }
+}
+
+async function submitReactionAnswer({ audioBase64 = null, audioMime = null, typedText = "" }) {
+  const rd = App.speak.reaction;
+  if (!rd || rd.finished || App.speak.busy) return;
+  const item = rd.items[rd.idx];
+  if (!item || item.attempt1) return;
+  if (!audioBase64 && !typedText.trim()) return;
+
+  showSpeakError("");
+  App.speak.busy = true;
+  renderSpeakingModule();
+
+  try {
+    const promptText = [
+      `Je bent strenge, constructieve examencoach Frans 2 (Vlaamse Examencommissie, B1) voor een snelle 1-zin-reactiedrill.`,
+      `Vraag/opmerking van gesprekspartner: "${item.prompt_fr}"`,
+      `Situatie/opdracht (NL): ${item.context_nl}`,
+      `Verwacht register: ${item.register === "vous" ? "formeel (vous)" : "informeel (tu)"}`,
+      audioBase64
+        ? `Beoordeel de bijgevoegde Franse audio-reactie van de leerling. Transcribeer letterlijk wat ze zei.`
+        : `Beoordeel de getypte Franse reactie (tekst-fallback): "${typedText.trim()}".`,
+      `Beoordeel strikt op B1-niveau:\n- reactie_register (0-4): past de reactie inhoudelijk op de vraag + klopt het register (${item.register})?\n- taal (0-4): grammatica (tijden, vervoeging, zinsbouw) en B1-woordenschat\n- uitspraak_vlotheid (0-2): verstaanbare Franse uitspraak & vlotheid (bij getypte tekst: geef 2 als de zin natuurlijk klinkt, anders 1)\nGeef max. 2 korte, concrete NL-tips en 1 natuurlijke, correcte Franse B1-verbetering ('model_recast') die zo dicht mogelijk bij de eigen bedoelde zin van de leerling blijft.`,
+      `Geef UITSLUITEND geldig JSON terug: {"transcript":"letterlijke Franse zin van de leerling","reactie_register":0,"taal":0,"uitspraak_vlotheid":0,"tips":["korte tip 1"],"model_recast":"natuurlijke B1-verbetering van haar eigen zin"}`,
+    ].join("\n\n");
+
+    const parts = [{ text: promptText }];
+    if (audioBase64) parts.push({ inlineData: { mimeType: audioMime, data: audioBase64 } });
+
+    const res = await callGemini({
+      contents: [{ role: "user", parts }],
+      jsonMode: true,
+      maxOutputTokens: 450,
+      temperature: 0.15,
+    });
+
+    const rr = Math.max(0, Math.min(4, Math.round(Number(res.reactie_register ?? 0))));
+    const taal = Math.max(0, Math.min(4, Math.round(Number(res.taal ?? 0))));
+    const uv = Math.max(0, Math.min(2, Math.round(Number(res.uitspraak_vlotheid ?? 0))));
+    const scorePct = Math.round(((rr + taal + uv) / 10) * 100);
+    const tips = Array.isArray(res.tips) ? res.tips.slice(0, 2).map((t) => String(t).trim()).filter(Boolean) : [];
+    const transcript = String(res.transcript || typedText || "(onverstaanbare audio)").trim();
+    const modelRecast = String(res.model_recast || transcript).trim();
+    const needsRepeat = scorePct < 70 || rr < 3 || taal < 3;
+
+    item.textRevealed = true;
+    item.attempt1 = {
+      transcript,
+      reactie_register: rr,
+      taal,
+      uitspraak_vlotheid: uv,
+      scorePct,
+      tips,
+      modelRecast,
+      needsRepeat,
+      inputMode: audioBase64 ? "audio" : "tekst",
+    };
+    if (!needsRepeat) item.completed = true;
+  } catch (err) {
+    showSpeakError(err.message);
+  } finally {
+    App.speak.busy = false;
+    renderSpeakingModule();
+  }
+}
+
+async function submitReactionUptake({ audioBase64 = null, audioMime = null, typedText = "" }) {
+  const rd = App.speak.reaction;
+  if (!rd || rd.finished || App.speak.busy) return;
+  const item = rd.items[rd.idx];
+  if (!item || !item.attempt1 || !item.attempt1.needsRepeat) return;
+  if (!audioBase64 && !typedText.trim()) return;
+
+  showSpeakError("");
+  App.speak.busy = true;
+  renderSpeakingModule();
+
+  try {
+    const promptText = [
+      `Je controleert een korte mondelinge herhaalstap (oral uptake) voor Frans 2 (B1).`,
+      `Vraag: "${item.prompt_fr}" (register: ${item.register})`,
+      `Verbeterde doelzin: "${item.attempt1.modelRecast}"`,
+      audioBase64
+        ? `De leerling sprak haar verbeterde zin opnieuw in via de bijgevoegde audio. Transcribeer letterlijk wat ze zei en controleer of ze nu een correcte, verstaanbare B1-versie van de verbeterde zin heeft uitgesproken (kleine eigen variatie die grammaticaal juist is, is prima).`
+        : `De leerling gaf deze verbeterde zin (tekst-fallback): "${typedText.trim()}". Controleer of de fouten nu opgelost zijn.`,
+      `Geef UITSLUITEND geldig JSON terug: {"transcript":"letterlijke Franse zin","passed":true,"scorePct":80,"feedback":"1 korte aanmoedigende of bijsturende NL-zin (max 18 woorden)"}`,
+    ].join("\n\n");
+
+    const parts = [{ text: promptText }];
+    if (audioBase64) parts.push({ inlineData: { mimeType: audioMime, data: audioBase64 } });
+
+    const res = await callGemini({
+      contents: [{ role: "user", parts }],
+      jsonMode: true,
+      maxOutputTokens: 260,
+      temperature: 0.15,
+    });
+
+    item.uptakeTries = (item.uptakeTries || 0) + 1;
+    const scorePct = Math.max(0, Math.min(100, Math.round(Number(res.scorePct ?? (res.passed ? 80 : 50)))));
+    const passed = Boolean(res.passed) || scorePct >= 70;
+    item.attempt2 = {
+      transcript: String(res.transcript || typedText || "(onverstaanbare audio)").trim(),
+      scorePct,
+      passed,
+      feedback: String(res.feedback || (passed ? "Goed herhaald! De zin klinkt nu natuurlijk." : "Nog niet helemaal juist — luister even en probeer nog 1 keer.")).trim(),
+      inputMode: audioBase64 ? "audio" : "tekst",
+    };
+
+    if (passed || item.uptakeTries >= 2) {
+      item.completed = true;
+    }
+  } catch (err) {
+    showSpeakError(err.message);
+  } finally {
+    App.speak.busy = false;
+    renderSpeakingModule();
+  }
+}
+
+function advanceReactionDrill() {
+  const rd = App.speak.reaction;
+  if (!rd || rd.finished) return;
+  const item = rd.items[rd.idx];
+  if (!item?.completed) return;
+
+  if (rd.idx + 1 < rd.items.length) {
+    rd.idx += 1;
+    renderSpeakingModule();
+    if (App.speak.ttsEnabled) speakExaminer(rd.items[rd.idx].prompt_fr);
+  } else {
+    finishReactionDrill();
+  }
+}
+
+function finishReactionDrill() {
+  const rd = App.speak.reaction;
+  if (!rd || rd.saved) return;
+  rd.finished = true;
+  rd.saved = true;
+
+  const totalCount = rd.items.length;
+  const firstTryGoodCount = rd.items.filter((it) => it.attempt1 && !it.attempt1.needsRepeat).length;
+  const repeatedCount = totalCount - firstTryGoodCount;
+  const avgPct = Math.round(
+    rd.items.reduce((s, it) => s + Number(it.attempt1?.scorePct || 0), 0) / Math.max(1, totalCount)
+  );
+  const allTips = rd.items.flatMap((it) => it.attempt1?.tips || []).slice(0, 6);
+
+  const entry = {
+    id: rd.id,
+    datum: new Date().toISOString(),
+    domein: "reactiedrill",
+    submodus: "Reactiedrill (1 zin)",
+    titel: `Reactiedrill · ${rd.wfLabel} (${totalCount} zinnen)`,
+    scorePct: avgPct,
+    firstTryGoodCount,
+    repeatedCount,
+    totalCount,
+    heeftVerbetering: repeatedCount > 0,
+    items: rd.items.map((it) => ({
+      prompt_fr: it.prompt_fr,
+      context_nl: it.context_nl,
+      register: it.register,
+      transcript1: it.attempt1?.transcript || "",
+      scorePct1: it.attempt1?.scorePct ?? 0,
+      tips: it.attempt1?.tips || [],
+      modelRecast: it.attempt1?.modelRecast || "",
+      transcript2: it.attempt2?.transcript || "",
+      scorePct2: it.attempt2?.scorePct ?? null,
+    })),
+  };
+
+  App.progress.evaluaties.push(entry);
+  if (allTips.length) {
+    App.progress.zwakkePunten = [...new Set([...allTips.slice(0, 2), ...(App.progress.zwakkePunten || [])])].slice(0, 12);
+  }
+  scheduleSaveProgress();
+  renderDashboard();
+  renderSpeakingModule();
+}
+
+function renderReactionDrillWorkspace(ws) {
+  const rd = App.speak.reaction;
+  if (!rd) {
+    ws.innerHTML = `
+      <div class="card empty-module">
+        <h3>Reactiedrill — vlot reageren in 1 zin</h3>
+        <p class="muted">Tussenstap vóór het volledige examengesprek: je hoort eerst een korte Franse vraag of opmerking (zonder tekst), reageert spontaan in <strong>1 volledige zin</strong> en herhaalt een verbeterde zin meteen vlot hardop wanneer er nog fouten in zaten.</p>
+        <div class="btn-row" style="justify-content:center;margin-top:0.8rem;">
+          <button type="button" class="btn btn-primary" onclick="generateSpeakingAssignment()">✨ Start reactiedrill</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (rd.finished) {
+    const total = rd.items.length;
+    const goodFirst = rd.items.filter((it) => it.attempt1 && !it.attempt1.needsRepeat).length;
+    const avgPct = Math.round(rd.items.reduce((s, it) => s + Number(it.attempt1?.scorePct || 0), 0) / Math.max(1, total));
+    const itemsHtml = rd.items.map((it, i) => `
+      <div class="rd-summary-item">
+        <div class="stage-toolbar">
+          <strong>${i + 1}. ${escapeHtml(it.doel_nl)} · <span class="muted">${it.register === "vous" ? "formeel (vous)" : "informeel (tu)"}</span></strong>
+          <div class="btn-row" style="gap:0.35rem;">
+            ${renderCategoryBadge(it.attempt1?.scorePct ?? 0)}
+            ${it.attempt2 ? `<span>→</span>${renderCategoryBadge(it.attempt2.scorePct)}` : ""}
+          </div>
+        </div>
+        <div class="muted"><strong>Vraag:</strong> ${escapeHtml(it.prompt_fr)}</div>
+        <div><strong>Jouw 1e reactie:</strong> ${escapeHtml(it.attempt1?.transcript || "")}</div>
+        ${it.attempt1?.modelRecast ? `<div><strong>Modelzin:</strong> ${escapeHtml(it.attempt1.modelRecast)} <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.35rem;" data-speak-examiner="${escapeHtml(it.attempt1.modelRecast)}">🔊</button></div>` : ""}
+        ${it.attempt2 ? `<div class="muted"><strong>Herhaling:</strong> ${escapeHtml(it.attempt2.transcript)}</div>` : ""}
+      </div>
+    `).join("");
+
+    ws.innerHTML = `
+      <div class="card">
+        <div class="stage-toolbar">
+          <div>
+            <h3 style="margin:0;">Reeks voltooid!</h3>
+            <p class="muted" style="margin:0.2rem 0 0;"><strong>${goodFirst} / ${total}</strong> reacties meteen op niveau Goed · opgeslagen in je Spreekarchief</p>
+          </div>
+          ${renderCategoryBadge(avgPct, true)}
+        </div>
+        <div style="margin-top:0.85rem;">${itemsHtml}</div>
+        <div class="btn-row" style="margin-top:1rem;">
+          <button type="button" class="btn btn-primary" onclick="generateSpeakingAssignment()">✨ Nieuwe reactiedrill</button>
+          <button type="button" class="btn btn-secondary" data-speak-action="clear-rd">Sluiten</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const item = rd.items[rd.idx];
+  const pct = Math.round(((rd.idx + (item.completed ? 1 : 0)) / rd.items.length) * 100);
+  const isRecMain = App.speak.recMode === "reactie";
+  const isRecUptake = App.speak.recMode === "reactie_uptake";
+  const regLabel = item.register === "vous" ? "Formeel (vous)" : "Informeel (tu)";
+
+  const audioBoxHtml = `
+    <div class="rd-audio-box">
+      <div class="stage-toolbar">
+        <div>
+          <span class="weight-pill">Vraag ${rd.idx + 1} / ${rd.items.length}</span>
+          <span class="weight-pill" style="margin-left:0.35rem;">${regLabel}</span>
+          <span class="muted" style="margin-left:0.45rem;">${escapeHtml(item.doel_nl)}</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-tts">${App.speak.ttsEnabled ? "🔊 Auto-stem: aan" : "🔇 Auto-stem: uit"}</button>
+      </div>
+      <div><strong>Situatie:</strong> ${escapeHtml(item.context_nl)}</div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" data-speak-action="replay-rd-normal">🔊 Luister opnieuw</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-speak-action="replay-rd-slow">🐢 Trager</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-rd-text">${item.textRevealed ? "🙈 Verberg vraagtekst" : "👁️ Toon vraagtekst"}</button>
+        ${item.starters.length ? `<button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-rd-starters">💡 Reactiestarters</button>` : ""}
+      </div>
+      ${item.textRevealed ? `<div class="rd-prompt-text">« ${escapeHtml(item.prompt_fr)} »</div>` : `<div class="muted" style="font-size:0.86rem;">Luister eerst goed naar de Franse vraag. Klik enkel op <em>Toon vraagtekst</em> als je het niet verstond.</div>`}
+      ${item.startersOpen && item.starters.length ? `<div class="rd-starters">${item.starters.map((s) => `<span class="rd-starter-chip">${escapeHtml(s)}</span>`).join("")}</div>` : ""}
+    </div>
+  `;
+
+  let bodyHtml = "";
+  if (!item.attempt1) {
+    bodyHtml = `
+      <div style="margin-top:0.9rem;">
+        <div class="btn-row" style="align-items:center;">
+          ${
+            isRecMain
+              ? `<button type="button" class="btn btn-danger" data-speak-action="stop-rec">⏹️ Stop &amp; beoordeel</button>
+                 <span class="rec-indicator"><span class="rec-dot"></span> Opname bezig · <span id="speak-rec-timer">${formatTimer(App.speak.recSeconds)} / 00:30</span></span>`
+              : `<button type="button" class="btn btn-primary" data-speak-action="start-rec-rd" ${App.speak.busy ? "disabled" : ""}>🎙️ Spreek je reactie in (1 zin)</button>
+                 <label class="btn btn-secondary btn-sm file-label">📎 Audio uploaden<input id="rd-audio-upload" type="file" accept="audio/*" capture="microphone" hidden /></label>`
+          }
+        </div>
+        <p class="muted" style="margin:0.45rem 0 0.65rem;font-size:0.85rem;">Tip: je kan ook met de <strong>spatiebalk</strong> opnemen en stoppen. Probeer binnen enkele seconden spontaan 1 volledige Franse zin te zeggen.</p>
+        <div class="btn-row" style="align-items:stretch;">
+          <input id="rd-text-input" class="input" type="text" spellcheck="false" autocomplete="off" placeholder="Geen microfoon? Typ hier je 1 Franse reactiezin en druk op Enter…" style="flex:1;" ${App.speak.busy ? "disabled" : ""} />
+          <button type="button" class="btn btn-secondary" data-speak-action="send-rd-text" ${App.speak.busy ? "disabled" : ""}>Verstuur</button>
+        </div>
+        ${App.speak.busy ? `<p class="muted" style="margin-top:0.65rem;">✨ Je reactie wordt beluisterd en beoordeeld…</p>` : ""}
+      </div>
+    `;
+  } else {
+    const a1 = item.attempt1;
+    const tipsHtml = a1.tips.length
+      ? `<ul style="margin:0.45rem 0 0;padding-left:1.2rem;">${a1.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>`
+      : "";
+
+    let uptakeHtml = "";
+    if (a1.needsRepeat) {
+      const a2 = item.attempt2;
+      uptakeHtml = `
+        <div class="rd-uptake-box">
+          <div class="stage-toolbar">
+            <strong>🔁 Verplichte herhaalstap: zeg de verbeterde zin 1× vlot hardop</strong>
+            ${a2 ? renderCategoryBadge(a2.scorePct) : ""}
+          </div>
+          <div class="rd-model-sentence">« ${escapeHtml(a1.modelRecast)} »</div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" data-speak-action="speak-rd-model">🔊 Beluister modelzin</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-speak-action="speak-rd-model-slow">🐢 Trager</button>
+          </div>
+          ${
+            !item.completed
+              ? `
+                <div class="btn-row" style="align-items:center;">
+                  ${
+                    isRecUptake
+                      ? `<button type="button" class="btn btn-danger" data-speak-action="stop-rec">⏹️ Stop &amp; controleer herhaling</button>
+                         <span class="rec-indicator"><span class="rec-dot"></span> Opname bezig · <span id="speak-rec-timer">${formatTimer(App.speak.recSeconds)} / 00:30</span></span>`
+                      : `<button type="button" class="btn btn-primary" data-speak-action="start-rec-rd-uptake" ${App.speak.busy ? "disabled" : ""}>🎙️ Spreek verbeterde zin in</button>
+                         <label class="btn btn-secondary btn-sm file-label">📎 Audio uploaden<input id="rd-uptake-upload" type="file" accept="audio/*" capture="microphone" hidden /></label>`
+                  }
+                </div>
+                <div class="btn-row" style="align-items:stretch;">
+                  <input id="rd-uptake-input" class="input" type="text" spellcheck="false" autocomplete="off" placeholder="Of typ de verbeterde zin hier (fallback)…" style="flex:1;" ${App.speak.busy ? "disabled" : ""} />
+                  <button type="button" class="btn btn-secondary" data-speak-action="send-rd-uptake-text" ${App.speak.busy ? "disabled" : ""}>Controleer</button>
+                </div>
+                ${App.speak.busy ? `<p class="muted" style="margin:0;">✨ Herhaling wordt gecontroleerd…</p>` : ""}
+              `
+              : ""
+          }
+          ${a2 ? `<div class="muted"><strong>Jouw herhaling:</strong> « ${escapeHtml(a2.transcript)} » — ${escapeHtml(a2.feedback)}</div>` : ""}
+        </div>
+      `;
+    } else {
+      uptakeHtml = `
+        <div class="banner" style="margin-top:0.85rem;">
+          <span>✅ <strong>Sterke reactie!</strong> ${a1.modelRecast && a1.modelRecast.toLowerCase() !== a1.transcript.toLowerCase() ? `Natuurlijke variant: <em>« ${escapeHtml(a1.modelRecast)} »</em> <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.35rem;" data-speak-action="speak-rd-model">🔊</button>` : "Je mag direct door naar de volgende vraag."}</span>
+        </div>
+      `;
+    }
+
+    bodyHtml = `
+      <div style="margin-top:0.9rem;">
+        <div class="stage-toolbar">
+          <div><strong>Jouw reactie:</strong> « ${escapeHtml(a1.transcript)} »</div>
+          ${renderCategoryBadge(a1.scorePct, true)}
+        </div>
+        <div class="btn-row" style="margin-top:0.45rem;gap:0.4rem;">
+          <span class="chip chip-sm">Reactie &amp; register: ${scoreToCategory(Math.round((a1.reactie_register / 4) * 100)).label}</span>
+          <span class="chip chip-sm">Taal: ${scoreToCategory(Math.round((a1.taal / 4) * 100)).label}</span>
+          <span class="chip chip-sm">Uitspraak/vlotheid: ${scoreToCategory(Math.round((a1.uitspraak_vlotheid / 2) * 100)).label}</span>
+        </div>
+        ${tipsHtml}
+        ${uptakeHtml}
+        <div class="btn-row" style="margin-top:0.9rem;justify-content:space-between;">
+          <button type="button" class="btn btn-secondary btn-sm" data-speak-action="clear-rd">Stop reeks</button>
+          <button type="button" class="btn btn-primary" data-speak-action="next-rd" ${item.completed ? "" : "disabled"}>${rd.idx + 1 < rd.items.length ? "Volgende vraag →" : "Bekijk resultaat →"}</button>
+        </div>
+      </div>
+    `;
+  }
+
+  ws.innerHTML = `
+    <div class="card">
+      <div class="stacked-bar compact" style="margin-bottom:0.85rem;">
+        <div class="seg-mastered" style="width:${pct}%;"></div>
+      </div>
+      ${audioBoxHtml}
+      ${bodyHtml}
+    </div>
+  `;
+}
+
 function renderSpeakingArchive() {
   const wrap = document.getElementById("speak-archive");
   const countEl = document.getElementById("speak-archive-count");
-  const items = App.progress.evaluaties.filter((e) => e.domein === "monoloog" || e.domein === "gesprek").reverse();
+  const items = App.progress.evaluaties
+    .filter((e) => e.domein === "monoloog" || e.domein === "gesprek" || e.domein === "reactiedrill")
+    .reverse();
   countEl.textContent = `${items.length} opgeslagen spreekoefening(en) — met transcript en 5-categorieën feedback`;
   if (!items.length) {
-    wrap.innerHTML = `<div class="card muted">Nog geen opgeslagen monologen of gesprekken.</div>`;
+    wrap.innerHTML = `<div class="card muted">Nog geen opgeslagen reactiedrills, monologen of gesprekken.</div>`;
     return;
   }
 
@@ -3544,7 +4098,25 @@ function renderSpeakingArchive() {
       : renderCategoryBadge(item.scorePct);
 
     let bodyHtml = "";
-    if (item.domein === "monoloog") {
+    if (item.domein === "reactiedrill") {
+      bodyHtml = `
+        <p class="muted" style="margin:0.65rem 0 0.5rem;">${item.firstTryGoodCount ?? 0} / ${item.totalCount ?? (item.items || []).length} reacties meteen op niveau Goed.</p>
+        ${(item.items || []).map((q, i) => `
+          <div class="rd-summary-item">
+            <div class="stage-toolbar">
+              <strong>${i + 1}. « ${escapeHtml(q.prompt_fr)} »</strong>
+              <div class="btn-row" style="gap:0.35rem;">
+                ${renderCategoryBadge(q.scorePct1 ?? 0)}
+                ${q.scorePct2 !== null && q.scorePct2 !== undefined ? `<span>→</span>${renderCategoryBadge(q.scorePct2)}` : ""}
+              </div>
+            </div>
+            <div><strong>1e reactie:</strong> ${escapeHtml(q.transcript1 || "")}</div>
+            ${q.modelRecast ? `<div class="muted"><strong>Modelzin:</strong> ${escapeHtml(q.modelRecast)}</div>` : ""}
+            ${q.transcript2 ? `<div class="muted"><strong>Herhaling:</strong> ${escapeHtml(q.transcript2)}</div>` : ""}
+          </div>
+        `).join("")}
+      `;
+    } else if (item.domein === "monoloog") {
       bodyHtml = `
         <p class="muted" style="margin:0.75rem 0 0.5rem;">${escapeHtml(item.opdracht?.context || "")}</p>
         ${item.poging1 ? renderOralEvalCard(item.poging1, null, "Poging 1") : ""}
@@ -3605,7 +4177,9 @@ function renderSpeakingModule() {
     ws.innerHTML = `<div class="card empty-module"><p class="muted">✨ Realistische B1-spreekopdracht wordt gegenereerd…</p></div>`;
     return;
   }
-  if (App.speak.mode === "monoloog") {
+  if (App.speak.mode === "reactiedrill") {
+    renderReactionDrillWorkspace(ws);
+  } else if (App.speak.mode === "monoloog") {
     renderMonologueWorkspace(ws);
   } else {
     renderDialogueWorkspace(ws);
@@ -3623,6 +4197,7 @@ function handleSpeakingWorkspaceClick(e) {
   if (!actBtn) return;
   const act = actBtn.dataset.speakAction;
   const activeObj = App.speak.mode === "monoloog" ? App.speak.monologue : App.speak.dialogue;
+  const rdItem = App.speak.reaction?.items?.[App.speak.reaction.idx];
 
   if (act === "toggle-timer" && activeObj) {
     if (App.speak.timerRunning) stopSpeakTimer();
@@ -3644,8 +4219,47 @@ function handleSpeakingWorkspaceClick(e) {
     startAudioRecording("monoloog");
   } else if (act === "start-rec-dial") {
     startAudioRecording("gesprek");
+  } else if (act === "start-rec-rd") {
+    startAudioRecording("reactie");
+  } else if (act === "start-rec-rd-uptake") {
+    startAudioRecording("reactie_uptake");
   } else if (act === "stop-rec") {
     stopAudioRecording();
+  } else if (act === "replay-rd-normal" && rdItem) {
+    speakExaminer(rdItem.prompt_fr, 0.96);
+  } else if (act === "replay-rd-slow" && rdItem) {
+    speakExaminer(rdItem.prompt_fr, 0.78);
+  } else if (act === "toggle-rd-text" && rdItem) {
+    rdItem.textRevealed = !rdItem.textRevealed;
+    renderSpeakingModule();
+  } else if (act === "toggle-rd-starters" && rdItem) {
+    rdItem.startersOpen = !rdItem.startersOpen;
+    renderSpeakingModule();
+  } else if (act === "speak-rd-model" && rdItem?.attempt1?.modelRecast) {
+    speakExaminer(rdItem.attempt1.modelRecast, 0.95);
+  } else if (act === "speak-rd-model-slow" && rdItem?.attempt1?.modelRecast) {
+    speakExaminer(rdItem.attempt1.modelRecast, 0.78);
+  } else if (act === "send-rd-text") {
+    const inp = document.getElementById("rd-text-input");
+    if (inp && inp.value.trim()) {
+      const txt = inp.value.trim();
+      inp.value = "";
+      submitReactionAnswer({ typedText: txt });
+    }
+  } else if (act === "send-rd-uptake-text") {
+    const inp = document.getElementById("rd-uptake-input");
+    if (inp && inp.value.trim()) {
+      const txt = inp.value.trim();
+      inp.value = "";
+      submitReactionUptake({ typedText: txt });
+    }
+  } else if (act === "next-rd") {
+    advanceReactionDrill();
+  } else if (act === "clear-rd") {
+    stopAudioRecording();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    App.speak.reaction = null;
+    renderSpeakingModule();
   } else if (act === "eval-mono") {
     evaluateMonologue();
   } else if (act === "clear-mono") {
@@ -4852,7 +5466,7 @@ function bindEvents() {
     if (evalRow) {
       const id = evalRow.dataset.openEval;
       const dom = evalRow.dataset.openEvalDomain || "schrijven";
-      if (dom === "monoloog" || dom === "gesprek") {
+      if (dom === "monoloog" || dom === "gesprek" || dom === "reactiedrill") {
         App.speak.openArchiveId = id;
         switchTab("spreken");
       } else {
@@ -4881,6 +5495,14 @@ function bindEvents() {
     App.speak.doelId = e.target.value;
   });
 
+  document.getElementById("speak-register-select").addEventListener("change", (e) => {
+    App.speak.rdRegister = e.target.value;
+  });
+
+  document.getElementById("speak-drill-count").addEventListener("change", (e) => {
+    App.speak.rdCount = Number(e.target.value) === 8 ? 8 : 5;
+  });
+
   document.getElementById("btn-speak-random").addEventListener("click", pickRandomSpeakingPair);
   document.getElementById("btn-speak-generate").addEventListener("click", generateSpeakingAssignment);
 
@@ -4904,6 +5526,12 @@ function bindEvents() {
     } else if (e.target.id === "dial-audio-upload" && e.target.files?.[0]) {
       handleAudioFileUpload(e.target.files[0], "gesprek");
       e.target.value = "";
+    } else if (e.target.id === "rd-audio-upload" && e.target.files?.[0]) {
+      handleAudioFileUpload(e.target.files[0], "reactie");
+      e.target.value = "";
+    } else if (e.target.id === "rd-uptake-upload" && e.target.files?.[0]) {
+      handleAudioFileUpload(e.target.files[0], "reactie_uptake");
+      e.target.value = "";
     }
   });
   speakWs.addEventListener("keydown", (e) => {
@@ -4914,16 +5542,39 @@ function bindEvents() {
         e.target.value = "";
         sendDialogueTurn({ typedText: txt });
       }
+    } else if (e.key === "Enter" && e.target.id === "rd-text-input") {
+      e.preventDefault();
+      const txt = e.target.value.trim();
+      if (txt) {
+        e.target.value = "";
+        submitReactionAnswer({ typedText: txt });
+      }
+    } else if (e.key === "Enter" && e.target.id === "rd-uptake-input") {
+      e.preventDefault();
+      const txt = e.target.value.trim();
+      if (txt) {
+        e.target.value = "";
+        submitReactionUptake({ typedText: txt });
+      }
     }
   });
 
-  // Spatiebalk Start/Stop spreekknop tijdens actief Gesprek (wanneer geen invoerveld gefocust is)
+  // Spatiebalk Start/Stop spreekknop tijdens actief Gesprek of Reactiedrill (wanneer geen invoerveld gefocust is)
   document.addEventListener("keydown", (e) => {
     if (e.code !== "Space" || e.repeat) return;
-    if (App.activeTab !== "spreken" || App.speak.mode === "monoloog") return;
-    if (!App.speak.dialogue || App.speak.dialogue.phase !== "dialogue" || App.speak.busy) return;
+    if (App.activeTab !== "spreken" || App.speak.mode === "monoloog" || App.speak.busy) return;
     const tag = (document.activeElement?.tagName || "").toUpperCase();
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
+    if (App.speak.mode === "reactiedrill") {
+      const rd = App.speak.reaction;
+      const it = rd && !rd.finished ? rd.items[rd.idx] : null;
+      if (!it || it.completed) return;
+      e.preventDefault();
+      if (App.speak.recorder) stopAudioRecording();
+      else startAudioRecording(it.attempt1 ? "reactie_uptake" : "reactie");
+      return;
+    }
+    if (!App.speak.dialogue || App.speak.dialogue.phase !== "dialogue") return;
     e.preventDefault();
     if (App.speak.recorder) stopAudioRecording();
     else startAudioRecording("gesprek");
@@ -5086,6 +5737,7 @@ function bindEvents() {
     App.vocab.session = null;
     App.grammar.session = null;
     App.grammar.offlineSession = null;
+    App.speak.reaction = null;
     App.speak.monologue = null;
     App.speak.dialogue = null;
     scheduleSaveProgress();
