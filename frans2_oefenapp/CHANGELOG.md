@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- Slimme selectie van Franse voorleesstemmen voor zowel Woordenschat als Spreken & Gesprek (met `voiceschanged`-preload, `fr-FR`/`fr_FR`-herkenning en voorkeur voor natuurlijke/neurale stemmen).
+- Nieuwe stemkeuze + *Test stem*-knop toegevoegd in *Instellingen* (per toestel bewaard).
+- Duidelijke melding wanneer een browser (zoals Firefox zonder Frans OS-spraakpakket) geen Franse spraakstem geïnstalleerd heeft.
+
 ## 1.0.4
 
 - Overgeschakeld naar `host_network: true` + dual-stack IPv4/IPv6-binding (`::`) zodat zowel `http://homeassistant.local:8099` als `https://homeassistant.local:8443` direct op dezelfde netwerkstack als Home Assistant (`:8123`) werken zonder Docker-bridge proxy.

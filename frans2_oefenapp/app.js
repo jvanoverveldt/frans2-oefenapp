@@ -445,12 +445,147 @@ function renderCategoryBadge(pct, large = false) {
   return `<span class="cat-badge${large ? " cat-badge-lg" : ""} cat-${cat.id}">${cat.label}</span>`;
 }
 
-function speakFrench(text) {
+const TTS_VOICE_STORAGE_KEY = "frans2_tts_voice_v1";
+const TtsState = { voices: [], loaded: false };
+
+function normalizeVoiceLang(lang) {
+  return String(lang || "").trim().toLowerCase().replace(/_/g, "-");
+}
+
+function isFrenchVoice(v) {
+  const lang = normalizeVoiceLang(v?.lang);
+  if (lang === "fr" || lang.startsWith("fr-")) return true;
+  const name = String(v?.name || "").toLowerCase();
+  return /\b(french|français|francais)\b/.test(name);
+}
+
+function scoreFrenchVoice(v) {
+  const lang = normalizeVoiceLang(v?.lang);
+  const name = String(v?.name || "").toLowerCase();
+  let score = 0;
+  if (/(natural|neural|online|google|denise|henri|eloise|am[eé]lie|thomas|audrey)/.test(name)) score += 50;
+  if (lang === "fr-fr") score += 20;
+  else if (lang === "fr-be") score += 15;
+  else if (lang.startsWith("fr-")) score += 10;
+  if (!v.localService) score += 5;
+  return score;
+}
+
+function refreshTtsVoices() {
+  if (!("speechSynthesis" in window)) return [];
+  const voices = window.speechSynthesis.getVoices?.() || [];
+  TtsState.voices = voices;
+  if (voices.length > 0) TtsState.loaded = true;
+  renderTtsVoiceControls();
+  renderSpeakVoiceHint();
+  return voices;
+}
+
+function getFrenchVoices() {
+  const voices = TtsState.voices.length ? TtsState.voices : (window.speechSynthesis?.getVoices?.() || []);
+  return voices.filter(isFrenchVoice).sort((a, b) => scoreFrenchVoice(b) - scoreFrenchVoice(a));
+}
+
+function getPreferredTtsVoiceUri() {
+  try {
+    return localStorage.getItem(TTS_VOICE_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function setPreferredTtsVoiceUri(uri) {
+  try {
+    if (uri) localStorage.setItem(TTS_VOICE_STORAGE_KEY, uri);
+    else localStorage.removeItem(TTS_VOICE_STORAGE_KEY);
+  } catch {}
+}
+
+function pickFrenchVoice() {
+  const frVoices = getFrenchVoices();
+  if (!frVoices.length) return null;
+  const preferred = getPreferredTtsVoiceUri();
+  if (preferred) {
+    const exact = frVoices.find((v) => v.voiceURI === preferred || v.name === preferred);
+    if (exact) return exact;
+  }
+  return frVoices[0];
+}
+
+function renderTtsVoiceControls() {
+  const sel = document.getElementById("cfg-tts-voice");
+  const help = document.getElementById("cfg-tts-help");
+  if (!sel || !help) return;
+  const allVoices = TtsState.voices.length ? TtsState.voices : (window.speechSynthesis?.getVoices?.() || []);
+  const frVoices = getFrenchVoices();
+  const preferred = getPreferredTtsVoiceUri();
+
+  if (!("speechSynthesis" in window)) {
+    sel.innerHTML = `<option value="">Spraaksynthese niet ondersteund</option>`;
+    sel.disabled = true;
+    help.textContent = "Deze browser ondersteunt geen voorleesstemmen.";
+    return;
+  }
+
+  if (!frVoices.length) {
+    sel.innerHTML = `<option value="">Geen Franse stem geïnstalleerd</option>`;
+    sel.disabled = true;
+    help.innerHTML = allVoices.length
+      ? `Geen Franse stem gevonden in deze browser (typisch bij <strong>Firefox</strong> als het Franse spraakpakket niet in Windows/OS staat). Installeer <em>Frans (Frankrijk)</em> bij Windows-instellingen → Tijd en taal → Spraak (en herstart Firefox), of open de app in <strong>Edge</strong> of <strong>Chrome</strong> voor natuurlijke Franse stemmen.`
+      : `Stemmen worden geladen…`;
+    return;
+  }
+
+  sel.disabled = false;
+  sel.innerHTML =
+    `<option value="">Automatisch beste (${escapeHtml(frVoices[0].name)})</option>` +
+    frVoices
+      .map((v) => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`)
+      .join("");
+  sel.value = frVoices.some((v) => v.voiceURI === preferred) ? preferred : "";
+  help.textContent = `${frVoices.length} Franse ${frVoices.length === 1 ? "stem" : "stemmen"} beschikbaar op dit toestel.`;
+}
+
+function renderSpeakVoiceHint() {
+  const el = document.getElementById("speak-voice-hint");
+  if (!el) return;
+  if (!("speechSynthesis" in window)) {
+    el.classList.add("hidden");
+    return;
+  }
+  const allVoices = TtsState.voices.length ? TtsState.voices : (window.speechSynthesis?.getVoices?.() || []);
+  const frVoices = getFrenchVoices();
+  if (!allVoices.length || frVoices.length > 0) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = `<span>🔊 <strong>Geen Franse voorleesstem gevonden in deze browser.</strong> Zonder Franse systeemstem spreekt Firefox Frans met een Engelse/Nederlandse stem. Installeer het spraakpakket <em>Frans (Frankrijk)</em> in je computerinstellingen (Tijd en taal → Spraak) en herstart Firefox, of gebruik <strong>Edge</strong> / <strong>Chrome</strong> (die hebben ingebouwde natuurlijke Franse stemmen).</span>`;
+  el.classList.remove("hidden");
+}
+
+function initTtsVoices() {
+  if (!("speechSynthesis" in window)) return;
+  refreshTtsVoices();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", refreshTtsVoices);
+  } else {
+    window.speechSynthesis.onvoiceschanged = refreshTtsVoices;
+  }
+}
+
+function speakFrench(text, rate = 0.95) {
   if (!("speechSynthesis" in window) || !text) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "fr-FR";
-  utter.rate = 0.95;
+  const frVoice = pickFrenchVoice();
+  if (frVoice) {
+    utter.voice = frVoice;
+    utter.lang = frVoice.lang || "fr-FR";
+  } else {
+    utter.lang = "fr-FR";
+  }
+  utter.rate = rate;
   window.speechSynthesis.speak(utter);
 }
 
@@ -2528,15 +2663,7 @@ function showSpeakError(msg) {
 }
 
 function speakExaminer(text, rate = App.speak.ttsRate) {
-  if (!("speechSynthesis" in window) || !text) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = "fr-FR";
-  utter.rate = rate;
-  const voices = window.speechSynthesis.getVoices?.() || [];
-  const frVoice = voices.find((v) => v.lang?.toLowerCase().startsWith("fr"));
-  if (frVoice) utter.voice = frVoice;
-  window.speechSynthesis.speak(utter);
+  speakFrench(text, rate);
 }
 
 function stopSpeakTimer() {
@@ -3470,6 +3597,7 @@ function renderSpeakHttpsHint() {
 function renderSpeakingModule() {
   if (!App.curriculum) return;
   renderSpeakHttpsHint();
+  renderSpeakVoiceHint();
   renderSpeakingModeBar();
   renderSpeakingArchive();
   const ws = document.getElementById("speak-workspace");
@@ -4572,6 +4700,7 @@ function showConfigFeedback(msg, isError = false) {
 
 function openSettings() {
   updateApiIndicator();
+  refreshTtsVoices();
   document.getElementById("cfg-apikey").value = "";
   showConfigFeedback("");
   document.getElementById("settings-modal").classList.remove("hidden");
@@ -4936,6 +5065,13 @@ function bindEvents() {
   document.getElementById("btn-save-config").addEventListener("click", () => saveConfig(false));
   document.getElementById("btn-clear-key").addEventListener("click", () => saveConfig(true));
   document.getElementById("btn-test-api").addEventListener("click", testApiConnection);
+  document.getElementById("cfg-tts-voice").addEventListener("change", (e) => {
+    setPreferredTtsVoiceUri(e.target.value);
+  });
+  document.getElementById("btn-test-voice").addEventListener("click", () => {
+    refreshTtsVoices();
+    speakFrench("Bonjour ! Je suis prêt à pratiquer le français avec toi.", 0.95);
+  });
   document.getElementById("btn-export").addEventListener("click", exportProgressJson);
   document.getElementById("input-import").addEventListener("change", (e) => {
     if (e.target.files?.[0]) importProgressJson(e.target.files[0]);
@@ -4964,6 +5100,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  initTtsVoices();
   try {
     await loadInitialData();
     initVocabControls();

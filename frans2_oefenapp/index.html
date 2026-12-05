@@ -212,6 +212,7 @@
       </div>
 
       <div id="speak-https-hint" class="banner hidden" role="status"></div>
+      <div id="speak-voice-hint" class="banner hidden" role="status"></div>
       <div id="speak-error" class="banner error hidden" role="alert"></div>
       <div id="speak-workspace"></div>
 
@@ -257,6 +258,17 @@
           <button id="btn-clear-key" class="btn btn-ghost-danger" type="button">Sleutel wissen</button>
         </div>
         <div id="cfg-feedback" class="inline-feedback hidden"></div>
+
+        <hr class="divider" />
+
+        <div class="form-group">
+          <label for="cfg-tts-voice">Franse voorleesstem (dit toestel)</label>
+          <div class="btn-row" style="align-items:center;">
+            <select id="cfg-tts-voice" class="input" style="flex:1;"></select>
+            <button id="btn-test-voice" class="btn btn-secondary btn-sm" type="button">🔊 Test stem</button>
+          </div>
+          <p class="help-text" id="cfg-tts-help">Kies welke Franse stem gebruikt wordt bij Woordenschat en Spreken &amp; Gesprek.</p>
+        </div>
 
         <hr class="divider" />
 
