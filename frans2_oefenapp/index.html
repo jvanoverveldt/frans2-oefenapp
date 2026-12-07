@@ -18,6 +18,7 @@
       </div>
 
       <div class="topbar-actions">
+        <select id="user-select" class="input input-sm hidden" aria-label="Actief gebruikersprofiel"></select>
         <span id="save-status" class="status-chip" title="Opslagstatus">Laden…</span>
         <button id="btn-settings" class="btn btn-secondary" type="button">
           <span id="api-dot" class="api-dot" aria-hidden="true"></span>
@@ -276,8 +277,8 @@
           <input id="cfg-model" class="input" type="text" value="gemini-3.5-flash-lite" />
           <div class="quick-models">
             <button type="button" class="chip chip-sm" data-model="gemini-3.5-flash-lite">gemini-3.5-flash-lite</button>
+            <button type="button" class="chip chip-sm" data-model="gemini-3.8-flash">gemini-3.8-flash</button>
             <button type="button" class="chip chip-sm" data-model="gemini-2.5-flash-lite">gemini-2.5-flash-lite</button>
-            <button type="button" class="chip chip-sm" data-model="gemini-2.5-flash">gemini-2.5-flash</button>
           </div>
         </div>
 
@@ -301,6 +302,20 @@
 
         <hr class="divider" />
 
+        <hr class="divider" />
+
+        <div class="form-group">
+          <label>Gebruikers (profielen)</label>
+          <p class="help-text">Elke gebruiker heeft eigen voortgang (woordenschat, grammatica, schrijf- en spreekarchief). Eigen leerkracht-oefeningen en reactiepatronen worden gedeeld.</p>
+          <div id="cfg-users-list" style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:0.55rem;"></div>
+          <div class="btn-row" style="align-items:stretch;">
+            <input id="cfg-new-user-name" class="input input-sm" type="text" placeholder="Nieuwe profielnaam, bv. Sarah" style="flex:1;" />
+            <button id="btn-add-user" class="btn btn-secondary btn-sm" type="button">+ Voeg gebruiker toe</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
         <div class="form-group">
           <label>Voortgangsbackup (optioneel)</label>
           <p class="help-text">Voortgang wordt automatisch op de server bewaard. Gebruik export/import enkel als extra backup of bij verhuis.</p>
@@ -317,6 +332,6 @@
     </div>
   </div>
 
-  <script src="./app.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -28,7 +28,6 @@ ALLOWED_STATIC = {
     "": "index.html",
     "index.html": "index.html",
     "style.css": "style.css",
-    "app.js": "app.js",
     "curriculum.json": "curriculum.json",
     "reaction_templates.json": "reaction_templates.json",
 }
