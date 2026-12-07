@@ -14,15 +14,14 @@ Gebruik deze skill telkens wanneer je een nieuwe versie van `frans2_oefenapp/` w
 Voer deze controles uit vanuit de repository-root:
 
 ```powershell
-python .agents/skills/curriculum-validator/scripts/validate.py
-node --check frans2_oefenapp/app.js
-python -m py_compile frans2_oefenapp/server.py server.py
+python tests/run_tests.py
 ```
 
-Controleer daarnaast:
-- **Geen root-absolute paden** in `frans2_oefenapp/index.html` of `frans2_oefenapp/app.js` (alle assets en API-calls starten met `./`).
-- **LF regeleindes** (`\n`, geen `\r\n`) in `frans2_oefenapp/run.sh`.
+Controleer daarnaast handmatig indien nodig:
+- **Geen root-absolute paden** in `frans2_oefenapp/index.html` of `frans2_oefenapp/js/*.js` (alle assets en API-calls starten met `./`).
+- **LF regeleindes** (`\n`, geen `\r\n`) in `frans2_oefenapp/run.sh` en `frans2_oefenapp/Dockerfile`.
 - **Geen persoonlijke data of PDF's** gestaged in Git (`git status --short` mag nooit `data/` of `*.pdf` tonen).
+- Nieuwe subdirectories/bestanden in `frans2_oefenapp/` (zoals `js/` en `prompts/`) staan opgenomen in `frans2_oefenapp/Dockerfile`.
 
 ## 2. Versie verhogen & Changelog
 

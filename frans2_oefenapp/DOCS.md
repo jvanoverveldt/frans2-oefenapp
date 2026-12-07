@@ -8,7 +8,7 @@ Interactieve oefenapp voor **Frans 2 (2de graad doorstroomfinaliteit, niveau B1)
 - **Woordenschat:** Alle 23 woordvelden (2.190 kernwoorden) met actief vertalen NL → FR, 3-staps Leitner-herhaling, invuloefeningen en zinsbouw.
 - **Grammatica:** Alle 17 grammatica-onderdelen (4 pijlers) met zichtbare regels, AI-coach (6 B1-oefentypes), verplichte herstelstap en leerkracht-paneel.
 - **Schrijven (58%):** Schrijven, Schriftelijke interactie en Strikte Examensimulatie (90 min) met 7-criteria feedback, herschrijfstap en Schrijfarchief.
-- **Spreken & Gesprek (38%):** Monoloog (8%) en interactief Gesprek (30%, oefen- en strikte examenmodus) met audio-opname, transcript en Spreekarchief.
+- **Spreken & Gesprek (38%):** Reactiedrill (1 zin met audio-first en eigen patronen), Monoloog (8%) en interactief Gesprek (30%, oefen- en strikte examenmodus) met audio-opname, transcript en Spreekarchief.
 
 ## Configuratie
 
@@ -29,6 +29,8 @@ Browsers blokkeren microfoonopname op `http://`-adressen (zoals Home Assistant I
 - **Directe microfoonopname (Spreken & Gesprek):** Open `https://homeassistant.local:8443` (of `https://<ip-van-home-assistant>:8443`). De eerste keer toont je browser een melding over het zelf-ondertekende lokale certificaat — klik op *Geavanceerd → Doorgaan*. Daarna werkt de microfoon rechtstreeks!
 - **Alternatief zonder HTTPS:** Op elke tablet/smartphone werkt *Audio uploaden* en tekstinvoer ook gewoon via HTTP.
 
-## Opslag & Back-ups
+## Opslag, Profielen & Back-ups
 
-Alle voortgang (`progress.json`), eigen leerkracht-oefeningen, schrijf-/spreekarchieven en instellingen worden automatisch opgeslagen in `/data` en mee opgenomen in standaard Home Assistant-backups.
+Alle persoonlijke voortgang wordt per gebruiker en subdomein opgeslagen in `/data/users/<id>/` (`meta.json`, `vocab.json`, `grammar.json`, `writing.json`, `speaking.json`). Gedeelde eigen leerkracht-oefeningen en reactiepatronen staan in `/data/shared/` (`custom_grammar.json`, `custom_reaction_sets.json`). Bestaande `progress.json`-bestanden van oudere versies worden bij de eerste start automatisch gemigreerd naar de nieuwe structuur (met een bewaarde back-up `progress.legacy.json`).
+
+Via *Instellingen → Gebruikers (profielen)* kan je meerdere gebruikers aanmaken, hernoemen, verwijderen en wisselen. Alles in `/data` wordt mee opgenomen in standaard Home Assistant-backups.

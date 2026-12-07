@@ -34,6 +34,7 @@ Als Home Assistant enkel via HTTP (`http://homeassistant.local:8123`) bereikbaar
 
 ## Projectstructuur
 
-- `frans2_oefenapp/` — Enige bron van waarheid voor zowel Home Assistant als lokaal gebruik (`server.py`, `index.html`, `style.css`, `app.js`, `curriculum.json`, `config.yaml`, `Dockerfile`, `build.yaml`, `run.sh`, `DOCS.md`, `CHANGELOG.md`).
-- `server.py` — Kleine wrapper in de root zodat `python server.py` lokaal blijft werken met `./data/`.
+- `frans2_oefenapp/` — Enige bron van waarheid voor zowel Home Assistant als lokaal gebruik (`server.py`, `index.html`, `style.css`, `js/*.js` [13 ES6-modules], `prompts/*.json`, `curriculum.json`, `reaction_templates.json`, `config.yaml`, `Dockerfile`, `build.yaml`, `run.sh`, `DOCS.md`, `CHANGELOG.md`).
+- `server.py` — Kleine wrapper in de root zodat `python server.py` lokaal blijft werken met `./data/` (opgesplitst in `data/users/<id>/` en gedeelde `data/shared/`, automatische migratie van `progress.json`).
+- `tests/` — Permanentes regressietests (`tests/run_tests.py` en `tests/logic_test.mjs`).
 - `repository.yaml` — Metadata voor de Home Assistant Custom Add-on Store.

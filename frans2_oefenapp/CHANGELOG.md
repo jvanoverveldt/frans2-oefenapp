@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+
+- **Opslag per subdomein & automatische migratie:** Voortgang wordt overzichtelijk opgeslagen per domein (`users/<id>/meta.json`, `vocab.json`, `grammar.json`, `writing.json`, `speaking.json`) terwijl eigen leerkracht-oefeningen en reactiepatronen centraal gedeeld blijven in `shared/` (`custom_grammar.json`, `custom_reaction_sets.json`). Bestaande `progress.json` (v2) wordt bij het opstarten automatisch en verliesloos gemigreerd (met `progress.legacy.json` als back-up).
+- **Meerdere gebruikersprofielen:** Maak aparte profielen aan, wissel snel via de keuzelijst bovenaan of beheer (toevoegen, hernoemen, verwijderen) via *Instellingen*.
+- **Prompts naar configuratie:** Alle 16 Gemini-prompts en strikte `responseSchema`-definities verhuisd naar `prompts/*.json` met een centrale `runPrompt()`-runner.
+- **Modulaire ES6-architectuur:** Monolithische `app.js` opgesplitst in 13 acyclische browser-ES6-modules (`js/*.js`) zonder externe bundlers, zonder inline `onclick`-handlers en met domein-gerichte serveropslag.
+- **Automatische regressietestsuite:** Permanente verificatiescripts (`tests/run_tests.py` en `tests/logic_test.mjs`) voor leerplan, prompts, ES6-logica, opslagmigratie en beveiliging.
+
 ## 1.2.1
 
 - Robuuste JSON-afhandeling bij alle Gemini-calls: `responseSchema` toegevoegd op Reactiedrill-beoordelingen, hogere `maxOutputTokens`, filteren van eventuele `thought`-delen, automatische reparatie van trailing comma's en 1× stille retry zodat `Expected double-quoted property name in JSON` niet meer voorkomt.
