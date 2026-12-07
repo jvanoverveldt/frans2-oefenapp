@@ -30,6 +30,7 @@ export const App = {
     view: "overview", // "overview" | "practice"
     scope: "wf01",
     group: "__all",
+    wordType: "all", // "all" | "werkwoord"
     mode: "toets",
     hideMode: "none",
     listSearch: "",

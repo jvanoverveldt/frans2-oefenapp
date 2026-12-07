@@ -633,87 +633,104 @@
         {
           "fr": "parler",
           "nl": "spreken",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "dire",
           "nl": "zeggen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "discuter",
           "nl": "discussiëren",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "expliquer",
           "nl": "uitleggen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "raconter",
           "nl": "vertellen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "écouter",
           "nl": "luisteren",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "entendre",
           "nl": "horen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "comprendre",
           "nl": "begrijpen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "traduire",
           "nl": "vertalen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "poser une question",
           "nl": "een vraag stellen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "répondre",
           "nl": "antwoorden",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "exprimer",
           "nl": "uitdrukken",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "mentionner",
           "nl": "vermelden",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "annoncer",
           "nl": "aankondigen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "convaincre",
           "nl": "overtuigen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "persuader",
           "nl": "overhalen",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "argumenter",
           "nl": "argumenteren",
-          "groep": "Communicatie"
+          "groep": "Communicatie",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un média",
@@ -908,27 +925,32 @@
         {
           "fr": "partager",
           "nl": "delen",
-          "groep": "Internet en sociale media"
+          "groep": "Internet en sociale media",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "publier",
           "nl": "publiceren",
-          "groep": "Internet en sociale media"
+          "groep": "Internet en sociale media",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "supprimer",
           "nl": "verwijderen",
-          "groep": "Internet en sociale media"
+          "groep": "Internet en sociale media",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "télécharger",
           "nl": "downloaden",
-          "groep": "Internet en sociale media"
+          "groep": "Internet en sociale media",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "envoyer un message",
           "nl": "een bericht sturen",
-          "groep": "Internet en sociale media"
+          "groep": "Internet en sociale media",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un appel téléphonique",
@@ -1083,252 +1105,302 @@
         {
           "fr": "se réveiller",
           "nl": "wakker worden",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se lever",
           "nl": "opstaan",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "s'étirer",
           "nl": "zich uitrekken",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre une douche",
           "nl": "een douche nemen",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se laver",
           "nl": "zich wassen",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se brosser les dents",
           "nl": "zijn tanden poetsen",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se coiffer",
           "nl": "zich kammen",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "s'habiller",
           "nl": "zich aankleden",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "mettre ses chaussures",
           "nl": "zijn schoenen aandoen",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "préparer son sac",
           "nl": "zijn tas klaarmaken",
-          "groep": "De dag beginnen"
+          "groep": "De dag beginnen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre le petit-déjeuner",
           "nl": "ontbijten",
-          "groep": "Eten en drinken"
+          "groep": "Eten en drinken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "boire du café",
           "nl": "koffie drinken",
-          "groep": "Eten en drinken"
+          "groep": "Eten en drinken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "manger un croissant",
           "nl": "een croissant eten",
-          "groep": "Eten en drinken"
+          "groep": "Eten en drinken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "préparer le déjeuner",
           "nl": "de lunch klaarmaken",
-          "groep": "Eten en drinken"
+          "groep": "Eten en drinken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "dîner en famille",
           "nl": "avondeten met het gezin",
-          "groep": "Eten en drinken"
+          "groep": "Eten en drinken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "boire un verre d'eau",
           "nl": "een glas water drinken",
-          "groep": "Eten en drinken"
+          "groep": "Eten en drinken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire la vaisselle",
           "nl": "de afwas doen",
-          "groep": "Eten en drinken"
+          "groep": "Eten en drinken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "aller à l'école",
           "nl": "naar school gaan",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "aller au travail",
           "nl": "naar het werk gaan",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre le bus",
           "nl": "de bus nemen",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du vélo",
           "nl": "fietsen",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "étudier",
           "nl": "studeren",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir un cours",
           "nl": "een les hebben",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "écrire un texte",
           "nl": "een tekst schrijven",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "répondre à un e-mail",
           "nl": "een e-mail beantwoorden",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire une pause",
           "nl": "een pauze nemen",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "rentrer à la maison",
           "nl": "naar huis gaan",
-          "groep": "Naar school of werk gaan"
+          "groep": "Naar school of werk gaan",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire le ménage",
           "nl": "het huishouden doen",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "passer l'aspirateur",
           "nl": "stofzuigen",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "nettoyer la salle de bains",
           "nl": "de badkamer schoonmaken",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "ranger sa chambre",
           "nl": "zijn kamer opruimen",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "laver le linge",
           "nl": "de was doen",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "étendre le linge",
           "nl": "de was ophangen",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "repasser les vêtements",
           "nl": "de kleren strijken",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire les courses",
           "nl": "boodschappen doen",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "sortir la poubelle",
           "nl": "de vuilnisbak buitenzetten",
-          "groep": "Huishouden en taken"
+          "groep": "Huishouden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "lire un livre",
           "nl": "een boek lezen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "écouter de la musique",
           "nl": "naar muziek luisteren",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "regarder la télévision",
           "nl": "televisie kijken",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "jouer à un jeu vidéo",
           "nl": "een videogame spelen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du sport",
           "nl": "sporten",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "aller au cinéma",
           "nl": "naar de bioscoop gaan",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "promener son chien",
           "nl": "met de hond wandelen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "dessiner",
           "nl": "tekenen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "cuisiner",
           "nl": "koken",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre un bain",
           "nl": "een bad nemen",
-          "groep": "Avondroutine en slapen"
+          "groep": "Avondroutine en slapen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se déshabiller",
           "nl": "zich uitkleden",
-          "groep": "Avondroutine en slapen"
+          "groep": "Avondroutine en slapen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "mettre son pyjama",
           "nl": "zijn pyjama aandoen",
-          "groep": "Avondroutine en slapen"
+          "groep": "Avondroutine en slapen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se coucher",
           "nl": "naar bed gaan",
-          "groep": "Avondroutine en slapen"
+          "groep": "Avondroutine en slapen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "s'endormir",
           "nl": "in slaap vallen",
-          "groep": "Avondroutine en slapen"
+          "groep": "Avondroutine en slapen",
+          "woordsoort": "werkwoord"
         }
       ],
       "voorbeelden": [
@@ -2173,12 +2245,14 @@
         {
           "fr": "manger",
           "nl": "eten",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "boire",
           "nl": "drinken",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "le bœuf",
@@ -2853,7 +2927,8 @@
         {
           "fr": "se marier",
           "nl": "trouwen",
-          "groep": "Relaties en burgerlijke status"
+          "groep": "Relaties en burgerlijke status",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "le mariage",
@@ -2878,7 +2953,8 @@
         {
           "fr": "se fiancer",
           "nl": "zich verloven",
-          "groep": "Relaties en burgerlijke status"
+          "groep": "Relaties en burgerlijke status",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "le fiancé / la fiancée",
@@ -3033,7 +3109,8 @@
         {
           "fr": "souffler les bougies",
           "nl": "de kaarsjes uitblazen",
-          "groep": "Verjaardagen en feesten"
+          "groep": "Verjaardagen en feesten",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un toast",
@@ -3803,17 +3880,20 @@
         {
           "fr": "être en bonne santé",
           "nl": "gezond zijn",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être malade",
           "nl": "ziek zijn",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir mal",
           "nl": "pijn hebben",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "la médecine",
@@ -4223,22 +4303,26 @@
         {
           "fr": "prendre soin de",
           "nl": "zorgen voor",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se soigner",
           "nl": "zichzelf verzorgen",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire une opération",
           "nl": "een operatie ondergaan",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se remettre",
           "nl": "herstellen",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un examen médical",
@@ -4258,7 +4342,8 @@
         {
           "fr": "faire de l'exercice",
           "nl": "bewegen, oefeningen doen",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un régime alimentaire",
@@ -4268,82 +4353,98 @@
         {
           "fr": "avoir une bonne hygiène",
           "nl": "een goede hygiëne hebben",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "éviter les excès",
           "nl": "overmatig gedrag vermijden (bijv. teveel alcohol of vet eten)",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre des médicaments",
           "nl": "medicijnen innemen",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire des analyses",
           "nl": "bloedonderzoeken doen",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se faire opérer",
           "nl": "geopereerd worden",
-          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de"
+          "groep": "Gezondheidszorg en -kwesties (Soins de santé et problèmes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir de la fièvre",
           "nl": "koorts hebben",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir mal à la tête",
           "nl": "hoofdpijn hebben",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir mal au ventre",
           "nl": "buikpijn hebben",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir mal au dos",
           "nl": "rugpijn hebben",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être fatigué(e)",
           "nl": "moe zijn",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir des nausées",
           "nl": "misselijkheid hebben",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être en bonne forme",
           "nl": "in goede gezondheid verkeren",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir une infection",
           "nl": "een infectie hebben",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir des vertiges",
           "nl": "duizelig zijn",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir une blessure",
           "nl": "een verwonding hebben",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir une plaie",
           "nl": "een wond hebben santé)",
-          "groep": "Symptomen en pijn"
+          "groep": "Symptomen en pijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "en bonne santé",
@@ -4558,112 +4659,134 @@
         {
           "fr": "lire",
           "nl": "lezen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "écrire",
           "nl": "schrijven",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "dire",
           "nl": "zeggen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "écouter",
           "nl": "luisteren",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "suivre",
           "nl": "volgen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "regarder",
           "nl": "kijken",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire",
           "nl": "doen, maken",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "compléter",
           "nl": "aanvullen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "remplir",
           "nl": "invullen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "choisir",
           "nl": "kiezen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "utiliser",
           "nl": "gebruiken",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre",
           "nl": "nemen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "mettre",
           "nl": "leggen, plaatsen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "ouvrir",
           "nl": "openen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "fermer",
           "nl": "sluiten",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "vérifier",
           "nl": "controleren",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "répéter",
           "nl": "herhalen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "expliquer",
           "nl": "uitleggen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "démontrer",
           "nl": "demonstreren",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "présenter",
           "nl": "presenteren",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "réaliser",
           "nl": "uitvoeren",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prouver",
           "nl": "bewijzen",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "assurez-vous",
@@ -4673,7 +4796,8 @@
         {
           "fr": "préparer",
           "nl": "voorbereiden",
-          "groep": "Werkwoorden voor instructies"
+          "groep": "Werkwoorden voor instructies",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "Suivez les étapes",
@@ -4868,52 +4992,62 @@
         {
           "fr": "comprendre",
           "nl": "begrijpen",
-          "groep": "Begrijpen en verduidelijken"
+          "groep": "Begrijpen en verduidelijken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "clarifier",
           "nl": "verduidelijken",
-          "groep": "Begrijpen en verduidelijken"
+          "groep": "Begrijpen en verduidelijken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "préciser",
           "nl": "preciseren",
-          "groep": "Begrijpen en verduidelijken"
+          "groep": "Begrijpen en verduidelijken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "décrire",
           "nl": "beschrijven",
-          "groep": "Begrijpen en verduidelijken"
+          "groep": "Begrijpen en verduidelijken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "illustrer",
           "nl": "illustreren",
-          "groep": "Begrijpen en verduidelijken"
+          "groep": "Begrijpen en verduidelijken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "demander",
           "nl": "vragen",
-          "groep": "Begrijpen en verduidelijken"
+          "groep": "Begrijpen en verduidelijken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "confirmer",
           "nl": "bevestigen",
-          "groep": "Begrijpen en verduidelijken"
+          "groep": "Begrijpen en verduidelijken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "répondre",
           "nl": "antwoorden",
-          "groep": "Antwoorden en reacties"
+          "groep": "Antwoorden en reacties",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "accepter",
           "nl": "accepteren",
-          "groep": "Antwoorden en reacties"
+          "groep": "Antwoorden en reacties",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "refuser",
           "nl": "weigeren",
-          "groep": "Antwoorden en reacties"
+          "groep": "Antwoorden en reacties",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "disons que",
@@ -4923,17 +5057,20 @@
         {
           "fr": "détailler",
           "nl": "in detail uitleggen",
-          "groep": "Antwoorden en reacties"
+          "groep": "Antwoorden en reacties",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "rejeter",
           "nl": "afwijzen",
-          "groep": "Antwoorden en reacties"
+          "groep": "Antwoorden en reacties",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "considérer",
           "nl": "overwegen",
-          "groep": "Antwoorden en reacties"
+          "groep": "Antwoorden en reacties",
+          "woordsoort": "werkwoord"
         }
       ],
       "voorbeelden": [
@@ -5988,22 +6125,26 @@
         {
           "fr": "mélanger",
           "nl": "mengen",
-          "groep": "Mengen van kleuren"
+          "groep": "Mengen van kleuren",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se mélanger",
           "nl": "zich mengen",
-          "groep": "Mengen van kleuren"
+          "groep": "Mengen van kleuren",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "s'associer à",
           "nl": "zich verbinden met",
-          "groep": "Mengen van kleuren"
+          "groep": "Mengen van kleuren",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "fusionner",
           "nl": "fuseren",
-          "groep": "Mengen van kleuren"
+          "groep": "Mengen van kleuren",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un ton",
@@ -6958,27 +7099,32 @@
         {
           "fr": "réussir à un examen",
           "nl": "slagen voor een examen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "échouer à un examen",
           "nl": "zakken voor een examen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "passer un examen",
           "nl": "een examen afleggen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "réviser",
           "nl": "herhalen (voor examen)",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "étudier",
           "nl": "studeren",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "l'apprentissage",
@@ -7568,7 +7714,8 @@
         {
           "fr": "nommer",
           "nl": "nummeren, benoemen",
-          "groep": "Naam"
+          "groep": "Naam",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "une naissance",
@@ -7583,7 +7730,8 @@
         {
           "fr": "naître",
           "nl": "geboren worden",
-          "groep": "Geboorte"
+          "groep": "Geboorte",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "la date de naissance",
@@ -7638,12 +7786,14 @@
         {
           "fr": "avoir [âge] ans",
           "nl": "[leeftijd] jaar oud zijn",
-          "groep": "Geboorte"
+          "groep": "Geboorte",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être né (née)",
           "nl": "geboren zijn",
-          "groep": "Geboorte"
+          "groep": "Geboorte",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "le sexe",
@@ -7678,12 +7828,14 @@
         {
           "fr": "être de sexe masculin (féminin)",
           "nl": "van het mannelijk (vrouwelijk) geslacht zijn",
-          "groep": "Geslacht"
+          "groep": "Geslacht",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se marier",
           "nl": "trouwen",
-          "groep": "Geslacht"
+          "groep": "Geslacht",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "une adresse",
@@ -7838,7 +7990,8 @@
         {
           "fr": "être citoyen (citoyenne) de",
           "nl": "burger zijn van",
-          "groep": "Nationaliteit en afkomst"
+          "groep": "Nationaliteit en afkomst",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "une origine",
@@ -7848,7 +8001,8 @@
         {
           "fr": "être d'origine",
           "nl": "van afkomst zijn",
-          "groep": "Nationaliteit en afkomst"
+          "groep": "Nationaliteit en afkomst",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un emploi",
@@ -7873,7 +8027,8 @@
         {
           "fr": "être au chômage",
           "nl": "werkloos zijn",
-          "groep": "Beroep en sociale status"
+          "groep": "Beroep en sociale status",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un salaire",
@@ -7973,7 +8128,8 @@
         {
           "fr": "divorcer",
           "nl": "scheiden",
-          "groep": "Familie en burgerlijke staat"
+          "groep": "Familie en burgerlijke staat",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un divorce",
@@ -7993,17 +8149,20 @@
         {
           "fr": "être marié (mariée)",
           "nl": "getrouwd zijn",
-          "groep": "Familie en burgerlijke staat"
+          "groep": "Familie en burgerlijke staat",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être divorcé (divorcée)",
           "nl": "gescheiden zijn",
-          "groep": "Familie en burgerlijke staat"
+          "groep": "Familie en burgerlijke staat",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être veuf (veuve)",
           "nl": "weduwnaar (weduwe) zijn",
-          "groep": "Familie en burgerlijke staat"
+          "groep": "Familie en burgerlijke staat",
+          "woordsoort": "werkwoord"
         }
       ],
       "voorbeelden": [
@@ -8518,137 +8677,164 @@
         {
           "fr": "gérer",
           "nl": "beheren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "diriger",
           "nl": "leiden, sturen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "superviser",
           "nl": "superviseren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "organiser",
           "nl": "organiseren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "planifier",
           "nl": "plannen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "coordonner",
           "nl": "coördineren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "réaliser",
           "nl": "realiseren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "exécuter",
           "nl": "uitvoeren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "assurer",
           "nl": "verzekeren, garanderen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "contrôler",
           "nl": "controleren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "soutenir",
           "nl": "ondersteunen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "former",
           "nl": "trainen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "enseigner",
           "nl": "onderwijzen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "conseiller",
           "nl": "adviseren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "représenter",
           "nl": "vertegenwoordigen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "communiquer",
           "nl": "communiceren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "négocier",
           "nl": "onderhandelen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "résoudre",
           "nl": "oplossen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "répondre à",
           "nl": "antwoorden op",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "participer à",
           "nl": "deelnemen aan",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "rédiger",
           "nl": "schrijven, opstellen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "signer",
           "nl": "ondertekenen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "rechercher",
           "nl": "onderzoeken",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "analyser",
           "nl": "analyseren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "développer",
           "nl": "ontwikkelen",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "innover",
           "nl": "innoveren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "commercialiser",
           "nl": "commercialiseren",
-          "groep": "Verantwoordelijkheden en taken"
+          "groep": "Verantwoordelijkheden en taken",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "une équipe",
@@ -9028,17 +9214,20 @@
         {
           "fr": "se divertir",
           "nl": "zich vermaken",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se détendre",
           "nl": "zich ontspannen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se relaxer",
           "nl": "zich relaxen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un passe-temps",
@@ -9228,7 +9417,8 @@
         {
           "fr": "marquer un but",
           "nl": "een doelpunt scoren",
-          "groep": "Specifieke sporttermen"
+          "groep": "Specifieke sporttermen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un penalty",
@@ -9318,207 +9508,248 @@
         {
           "fr": "lire",
           "nl": "lezen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "écouter de la musique",
           "nl": "naar muziek luisteren",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "regarder la télévision",
           "nl": "tv kijken",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "jouer à des jeux vidéo",
           "nl": "videogames spelen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du shopping",
           "nl": "winkelen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se promener",
           "nl": "wandelen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire une balade",
           "nl": "een wandeling maken",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "aller au cinéma",
           "nl": "naar de bioscoop gaan",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "aller au théâtre",
           "nl": "naar het theater gaan",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire de la randonnée",
           "nl": "wandelen (in de natuur)",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du camping",
           "nl": "kamperen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "voyager",
           "nl": "reizen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du tourisme",
           "nl": "toerisme doen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre des photos",
           "nl": "foto's maken",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "cuisiner",
           "nl": "koken",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du bricolage",
           "nl": "klussen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "jouer d'un instrument de musique",
           "nl": "een muziekinstrument spelen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du jardinage",
           "nl": "tuinieren",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du yoga",
           "nl": "yoga doen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "méditer",
           "nl": "mediteren",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "pratiquer des loisirs créatifs",
           "nl": "creatieve hobby's beoefenen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire du bénévolat",
           "nl": "vrijwilligerswerk doen",
-          "groep": "Vrije tijd en ontspanning"
+          "groep": "Vrije tijd en ontspanning",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être en forme",
           "nl": "in vorm zijn",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se muscler",
           "nl": "spieren opbouwen",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire attention à sa santé",
           "nl": "op je gezondheid letten",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "manger équilibré",
           "nl": "gebalanceerd eten",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire de l'exercice",
           "nl": "aan lichaamsbeweging doen",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se reposer",
           "nl": "rusten",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se maintenir en forme",
           "nl": "in vorm blijven",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir de l'énergie",
           "nl": "energie hebben",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir mal (à)",
           "nl": "pijn hebben (aan)",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "être fatigué(e)",
           "nl": "moe zijn",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se soigner",
           "nl": "zich verzorgen",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir un rhume",
           "nl": "verkouden zijn",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir de la fièvre",
           "nl": "koorts hebben",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir un accident",
           "nl": "een ongeluk hebben",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se blesser",
           "nl": "zich verwonden",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "se couper",
           "nl": "zich snijden",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir des douleurs",
           "nl": "pijn hebben",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire une pause",
           "nl": "een pauze nemen",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "prendre soin de soi",
           "nl": "voor jezelf zorgen",
-          "groep": "Gezondheid en welzijn"
+          "groep": "Gezondheid en welzijn",
+          "woordsoort": "werkwoord"
         }
       ],
       "voorbeelden": [
@@ -10793,7 +11024,8 @@
         {
           "fr": "partir en vacances",
           "nl": "op vakantie gaan",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "les loisirs",
@@ -11223,12 +11455,14 @@
         {
           "fr": "faire du tourisme",
           "nl": "toerisme doen",
-          "groep": "Verblijven en accommodaties"
+          "groep": "Verblijven en accommodaties",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "visiter",
           "nl": "bezoeken",
-          "groep": "Verblijven en accommodaties"
+          "groep": "Verblijven en accommodaties",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un musée",
@@ -11688,12 +11922,14 @@
         {
           "fr": "avoir chaud",
           "nl": "het warm hebben",
-          "groep": "Temperaturen"
+          "groep": "Temperaturen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "avoir froid",
           "nl": "het koud hebben",
-          "groep": "Temperaturen"
+          "groep": "Temperaturen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "le froid polaire",
@@ -11913,17 +12149,20 @@
         {
           "fr": "prévoir",
           "nl": "voorspellen",
-          "groep": "Weersvoorspellingen"
+          "groep": "Weersvoorspellingen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "annoncer",
           "nl": "aankondigen",
-          "groep": "Weersvoorspellingen"
+          "groep": "Weersvoorspellingen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "attendre",
           "nl": "verwachten",
-          "groep": "Weersvoorspellingen"
+          "groep": "Weersvoorspellingen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un temps stable",
@@ -12138,22 +12377,26 @@
         {
           "fr": "faire des achats",
           "nl": "boodschappen doen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "acheter",
           "nl": "kopen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "vendre",
           "nl": "verkopen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "payer",
           "nl": "betalen",
-          "groep": "Algemene termen"
+          "groep": "Algemene termen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un client",
@@ -12383,27 +12626,32 @@
         {
           "fr": "payer en espèces",
           "nl": "contant betalen",
-          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de"
+          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "payer par carte bancaire",
           "nl": "met een bankkaart betalen",
-          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de"
+          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "payer par chèque",
           "nl": "met een cheque betalen",
-          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de"
+          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "payer en ligne",
           "nl": "online betalen",
-          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de"
+          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "payer à crédit",
           "nl": "op krediet betalen",
-          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de"
+          "groep": "Betalen en betalingsmogelijkheden (Payer et méthodes de",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "un paiement en plusieurs fois",
@@ -12468,47 +12716,56 @@
         {
           "fr": "faire du shopping",
           "nl": "winkelen",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "faire une commande",
           "nl": "een bestelling plaatsen",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "chercher",
           "nl": "zoeken",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "trouver",
           "nl": "vinden",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "essayer",
           "nl": "proberen",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "choisir",
           "nl": "kiezen",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "revenir pour échanger",
           "nl": "terugkomen om te ruilen",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "acheter en ligne",
           "nl": "online kopen",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         },
         {
           "fr": "recevoir un colis",
           "nl": "een pakket ontvangen",
-          "groep": "Winkelen en ervaringen"
+          "groep": "Winkelen en ervaringen",
+          "woordsoort": "werkwoord"
         }
       ],
       "voorbeelden": [

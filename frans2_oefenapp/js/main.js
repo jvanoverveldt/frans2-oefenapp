@@ -9,6 +9,7 @@ import {
   initVocabControls,
   openVocabField,
   populateVocabGroups,
+  populateVocabWordTypes,
   renderVocabOverview,
   renderVocabStage,
   renderVocabTab,
@@ -109,6 +110,11 @@ export function bindEvents() {
   });
 
   document.getElementById("vocab-overview-view").addEventListener("click", (e) => {
+    const verbBtn = e.target.closest("[data-open-verbs]");
+    if (verbBtn) {
+      openVocabField("__mix_all", "werkwoord");
+      return;
+    }
     const wfBtn = e.target.closest("[data-open-wf]");
     if (wfBtn) openVocabField(wfBtn.dataset.openWf);
   });
@@ -388,11 +394,20 @@ export function bindEvents() {
     App.vocab.session = null;
     App.vocab.aiError = "";
     populateVocabGroups();
+    populateVocabWordTypes();
     renderVocabStage();
   });
 
   document.getElementById("vocab-group-select").addEventListener("change", (e) => {
     App.vocab.group = e.target.value;
+    App.vocab.session = null;
+    App.vocab.aiError = "";
+    populateVocabWordTypes();
+    renderVocabStage();
+  });
+
+  document.getElementById("vocab-pos-select")?.addEventListener("change", (e) => {
+    App.vocab.wordType = e.target.value;
     App.vocab.session = null;
     App.vocab.aiError = "";
     renderVocabStage();

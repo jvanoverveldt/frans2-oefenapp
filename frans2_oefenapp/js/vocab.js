@@ -8,6 +8,7 @@ import {
   getWordState,
   hasRequiredArticle,
   insertAtCursor,
+  isVocabVerb,
   isWordDue,
   normalizeFr,
   renderAccentBar,
@@ -57,7 +58,7 @@ export function getVocabGroupsForScope() {
   return groups;
 }
 
-export function getVocabWordPool() {
+export function getVocabBasePool() {
   const fields = getSelectedVocabFields();
   let pool = fields.flatMap((wf) =>
     wf.woorden.map((w) => ({ ...w, wfId: wf.id, wfTitel: wf.titel_nl }))
@@ -65,6 +66,14 @@ export function getVocabWordPool() {
   if (!App.vocab.scope.startsWith("__mix") && App.vocab.group !== "__all") {
     const sub = pool.filter((w) => w.groep === App.vocab.group);
     if (sub.length) pool = sub;
+  }
+  return pool;
+}
+
+export function getVocabWordPool() {
+  const pool = getVocabBasePool();
+  if (App.vocab.wordType === "werkwoord") {
+    return pool.filter(isVocabVerb);
   }
   return pool;
 }
@@ -85,7 +94,7 @@ export function selectPriorityWords(pool, limit) {
 }
 
 function getBatchCacheKey() {
-  return `${App.vocab.scope}::${App.vocab.group}`;
+  return `${App.vocab.scope}::${App.vocab.group}::${App.vocab.wordType}`;
 }
 
 function shouldUseAiSentences() {
@@ -94,14 +103,27 @@ function shouldUseAiSentences() {
   return canUseAi();
 }
 
+function getFilteredLocalSentences() {
+  const fields = getSelectedVocabFields();
+  const allLocal = fields.flatMap((wf) =>
+    wf.voorbeelden.map((vb) => ({ ...vb, wfId: wf.id, wfTitel: wf.titel_nl }))
+  );
+  if (App.vocab.wordType !== "werkwoord") return allLocal;
+  return allLocal.filter((vb) => {
+    const wf = fields.find((f) => f.id === vb.wfId);
+    if (!wf) return false;
+    const matchedFr = findMatchingWordForGat(wf.id, vb.gat);
+    const matchedObj = matchedFr ? wf.woorden.find((w) => w.fr === matchedFr) : null;
+    return isVocabVerb(matchedObj);
+  });
+}
+
 function getActiveSentencePool() {
   const key = getBatchCacheKey();
   if (shouldUseAiSentences() && App.vocab.aiBatches[key]?.length) {
     return App.vocab.aiBatches[key];
   }
-  return getSelectedVocabFields().flatMap((wf) =>
-    wf.voorbeelden.map((vb) => ({ ...vb, wfId: wf.id, wfTitel: wf.titel_nl }))
-  );
+  return getFilteredLocalSentences();
 }
 
 function ensureAiBatchIfAuto() {
@@ -134,7 +156,21 @@ export function initVocabControls() {
   ).join("");
 
   populateVocabGroups();
+  populateVocabWordTypes();
   renderVocabMeta();
+}
+
+export function populateVocabWordTypes() {
+  const sel = document.getElementById("vocab-pos-select");
+  if (!sel || !App.curriculum) return;
+  const base = getVocabBasePool();
+  const verbCount = base.filter(isVocabVerb).length;
+  sel.innerHTML = `
+    <option value="all">Alle woorden (${base.length})</option>
+    <option value="werkwoord">Enkel werkwoorden (${verbCount})</option>
+  `;
+  if (!["all", "werkwoord"].includes(App.vocab.wordType)) App.vocab.wordType = "all";
+  sel.value = App.vocab.wordType;
 }
 
 export function populateVocabGroups() {
@@ -144,6 +180,7 @@ export function populateVocabGroups() {
   if (!groups.length) {
     wrap.classList.add("hidden");
     App.vocab.group = "__all";
+    populateVocabWordTypes();
     return;
   }
   wrap.classList.remove("hidden");
@@ -155,15 +192,17 @@ export function populateVocabGroups() {
     }).join("");
   if (!groups.includes(App.vocab.group)) App.vocab.group = "__all";
   sel.value = App.vocab.group;
+  populateVocabWordTypes();
 }
 
 export function renderVocabMeta() {
   const wrap = document.getElementById("vocab-wf-meta");
   if (!wrap || !App.curriculum) return;
-  if (App.vocab.scope.startsWith("__mix")) {
+  if (App.vocab.scope.startsWith("__mix") || App.vocab.wordType === "werkwoord") {
     const pool = getVocabWordPool();
     const due = pool.filter((w) => isWordDue(getWordState(w.wfId, w.fr))).length;
-    wrap.innerHTML = `<span class="muted">${pool.length} woorden</span>${due ? `<span class="due-badge">↻ ${due} te herhalen</span>` : ""}`;
+    const label = App.vocab.wordType === "werkwoord" ? "werkwoorden" : "woorden";
+    wrap.innerHTML = `<span class="muted">${pool.length} ${label}</span>${due ? `<span class="due-badge">↻ ${due} te herhalen</span>` : ""}`;
     return;
   }
   const wf = App.curriculum.woordvelden.find((w) => w.id === App.vocab.scope);
@@ -178,11 +217,16 @@ export function renderVocabMeta() {
 
 export function renderVocabOverview() {
   const wfList = App.curriculum.woordvelden;
-  const wfStats = wfList.map((wf) => ({ wf, m: computeWfMetrics(wf) }));
+  const wfStats = wfList.map((wf) => ({
+    wf,
+    m: computeWfMetrics(wf),
+    verbs: wf.woorden.filter(isVocabVerb).length,
+  }));
   const totalWords = wfStats.reduce((s, x) => s + x.m.total, 0);
   const totalMastered = wfStats.reduce((s, x) => s + x.m.mastered, 0);
   const totalInProgress = wfStats.reduce((s, x) => s + x.m.inProgress, 0);
   const totalDue = wfStats.reduce((s, x) => s + x.m.due, 0);
+  const totalVerbs = wfStats.reduce((s, x) => s + x.verbs, 0);
   const fieldsMastered = wfStats.filter((x) => x.m.status === "beheerst").length;
   const mPct = Math.round((totalMastered / Math.max(1, totalWords)) * 100);
   const pPct = Math.round((totalInProgress / Math.max(1, totalWords)) * 100);
@@ -195,6 +239,7 @@ export function renderVocabOverview() {
       </div>
       <div class="btn-row">
         ${totalDue > 0 ? `<button type="button" class="btn btn-primary btn-sm" data-open-wf="__mix_due">↻ Herhaal vervallen (${totalDue})</button>` : ""}
+        <button type="button" class="btn btn-secondary btn-sm" data-open-verbs="1">⚡ Oefen werkwoorden (${totalVerbs})</button>
         <button type="button" class="btn btn-secondary btn-sm" data-open-wf="__mix_all">Mix · Alle 23 velden</button>
       </div>
     </div>
@@ -213,7 +258,7 @@ export function renderVocabOverview() {
   });
 
   document.getElementById("vocab-wf-list").innerHTML = filtered.length
-    ? filtered.map(({ wf, m }) => {
+    ? filtered.map(({ wf, m, verbs }) => {
         const rowMPct = Math.round((m.mastered / Math.max(1, m.total)) * 100);
         const rowPPct = Math.round((m.inProgress / Math.max(1, m.total)) * 100);
         return `
@@ -228,7 +273,7 @@ export function renderVocabOverview() {
             <div class="list-row-bar">
               ${renderStackedBar(rowMPct, rowPPct, true)}
               <div class="list-row-bar-meta">
-                <span>${m.mastered}/${m.total} beheerst${m.inProgress ? ` · +${m.inProgress} op weg` : ""}</span>
+                <span>${m.mastered}/${m.total} beheerst${m.inProgress ? ` · +${m.inProgress} op weg` : ""}${verbs ? ` · ${verbs} werkwoorden` : ""}</span>
                 ${m.due > 0 ? `<span class="due-badge">↻ ${m.due}</span>` : ""}
               </div>
             </div>
@@ -256,15 +301,17 @@ export function renderVocabTab() {
   }
 }
 
-export function openVocabField(wfId) {
+export function openVocabField(wfId, wordType = "all") {
   App.vocab.scope = wfId;
   App.vocab.group = "__all";
+  App.vocab.wordType = wordType;
   App.vocab.view = "practice";
   App.vocab.session = null;
   App.vocab.aiError = "";
   const select = document.getElementById("vocab-wf-select");
   if (select) select.value = wfId;
   populateVocabGroups();
+  populateVocabWordTypes();
   renderVocabTab();
 }
 
@@ -339,7 +386,7 @@ async function generateAiVocabSentences() {
 function renderSentenceSourceBar() {
   const key = getBatchCacheKey();
   const aiCount = App.vocab.aiBatches[key]?.length || 0;
-  const localCount = getSelectedVocabFields().reduce((s, wf) => s + wf.voorbeelden.length, 0);
+  const localCount = getFilteredLocalSentences().length;
   const usingAi = shouldUseAiSentences() && aiCount > 0;
 
   let statusText = `Lokale cursus (${localCount} voorbeeldzinnen)`;
@@ -377,12 +424,25 @@ function startQuizSession() {
   };
 }
 
+function renderEmptyVerbFilterHtml(prefix = "") {
+  const msg = App.vocab.wordType === "werkwoord"
+    ? "Geen werkwoorden gevonden in dit woordveld of deze subselectie."
+    : "Geen woorden beschikbaar in deze selectie.";
+  const actions = App.vocab.wordType === "werkwoord"
+    ? `<div class="btn-row" style="margin-top:0.65rem;">
+         <button type="button" class="btn btn-primary btn-sm" data-vocab-action="all-verbs">⚡ Alle werkwoorden (23 velden)</button>
+         <button type="button" class="btn btn-secondary btn-sm" data-vocab-action="reset-wordtype">Toon alle woorden</button>
+       </div>`
+    : "";
+  return `${prefix}<div class="card muted">${msg}${actions}</div>`;
+}
+
 function renderVocabQuiz(container) {
   if (!App.vocab.session || App.vocab.session.type !== "toets") startQuizSession();
   const s = App.vocab.session;
 
   if (!s.queue.length && !s.done) {
-    container.innerHTML = `<div class="card muted">Geen woorden beschikbaar in deze selectie.</div>`;
+    container.innerHTML = renderEmptyVerbFilterHtml();
     return;
   }
 
@@ -517,7 +577,7 @@ function renderVocabCloze(container) {
   }
 
   if (!s.queue.length && !s.done) {
-    container.innerHTML = `${sourceBar}<div class="card muted">Geen voorbeeldzinnen gevonden.</div>`;
+    container.innerHTML = renderEmptyVerbFilterHtml(sourceBar);
     return;
   }
 
@@ -656,7 +716,7 @@ function renderVocabBuilder(container) {
   }
 
   if (!s.items.length) {
-    container.innerHTML = `${sourceBar}<div class="card muted">Geen zinnen beschikbaar.</div>`;
+    container.innerHTML = renderEmptyVerbFilterHtml(sourceBar);
     return;
   }
 
@@ -770,7 +830,7 @@ function renderVocabList(container) {
           return `
             <div class="word-row${ws.box === 1 ? " is-hard" : ""}">
               <div class="word-pair">
-                <span class="word-fr${hide === "fr" ? " word-blurred" : ""}" data-reveal="1">${escapeHtml(w.fr)}</span>
+                <span class="word-fr${hide === "fr" ? " word-blurred" : ""}" data-reveal="1">${escapeHtml(w.fr)}</span>${isVocabVerb(w) && App.vocab.wordType !== "werkwoord" ? ` <span class="chip chip-sm">werkwoord</span>` : ""}
                 <span class="word-nl${hide === "nl" ? " word-blurred" : ""}" data-reveal="1">${escapeHtml(w.nl)}</span>
               </div>
               <div class="word-row-actions">
@@ -797,6 +857,21 @@ export function handleVocabStageClick(e) {
   const modeJump = e.target.closest("[data-vocab-mode]");
   if (modeJump) {
     setVocabMode(modeJump.dataset.vocabMode);
+    return;
+  }
+
+  const vAct = e.target.closest("[data-vocab-action]");
+  if (vAct) {
+    if (vAct.dataset.vocabAction === "all-verbs") {
+      openVocabField("__mix_all", "werkwoord");
+    } else if (vAct.dataset.vocabAction === "reset-wordtype") {
+      App.vocab.wordType = "all";
+      const posSel = document.getElementById("vocab-pos-select");
+      if (posSel) posSel.value = "all";
+      App.vocab.session = null;
+      App.vocab.aiError = "";
+      renderVocabStage();
+    }
     return;
   }
 

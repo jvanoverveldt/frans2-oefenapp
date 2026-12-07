@@ -54,6 +54,15 @@ def check_curriculum_and_templates():
         assert s.get("id") and s.get("naam") and s.get("instructie_nl"), f"Invalid reaction template set: {s}"
         assert isinstance(s.get("items"), list) and len(s["items"]) >= 1, f"Empty items in {s['id']}"
 
+    curr = json.loads((APP / "curriculum.json").read_text(encoding="utf-8"))
+    verbs = [w for wf in curr["woordvelden"] for w in wf["woorden"] if w.get("woordsoort") == "werkwoord"]
+    assert len(verbs) >= 200, f"Expected >= 200 tagged verbs, found {len(verbs)}"
+    for v in verbs:
+        assert not re.match(r"^(?:le |la |les |un |une |des )", v["fr"].lower()), f"Verb should not start with noun article: {v['fr']}"
+    words_by_fr = {w["fr"]: w for wf in curr["woordvelden"] for w in wf["woorden"]}
+    for non_verb in ("quatre", "hier", "Noël"):
+        assert words_by_fr.get(non_verb, {}).get("woordsoort") != "werkwoord", f"Non-verb tagged as verb: {non_verb}"
+
 
 def check_prompts_and_placeholders():
     loaded_prompts = {}

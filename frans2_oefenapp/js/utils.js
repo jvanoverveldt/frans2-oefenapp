@@ -162,6 +162,10 @@ export function renderMasteryDots(box) {
   return `<span class="mastery-dots" title="${labels[box] || "Nieuw"}">${dots}</span>`;
 }
 
+export function isVocabVerb(word) {
+  return word?.woordsoort === "werkwoord";
+}
+
 export function findMatchingWordForGat(wfId, gat) {
   const wf = App.curriculum?.woordvelden?.find((w) => w.id === wfId);
   if (!wf || !gat) return null;

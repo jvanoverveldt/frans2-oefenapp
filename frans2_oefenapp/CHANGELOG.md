@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.2
+
+- **Filter op werkwoorden bij Woordenschat:**
+  - Alle 257 Franse werkwoorden en werkwoordelijke uitdrukkingen in `curriculum.json` expliciet getagd als `"woordsoort": "werkwoord"`.
+  - Nieuwe keuzelijst **Woordsoort** (`Alle woorden` / `Enkel werkwoorden`) in de oefenbalk met live aantallen per woordveld en deelthema, werkend over alle 4 de oefenmodi (*Woordentoets*, *Invuloefening*, *Zinsbouw-puzzel* en *Woordenlijst*).
+  - Snelstartknop **⚡ Oefen werkwoorden (257)** op het Woordenschat-overzicht en werkwoord-aantallen per woordveld.
+
 ## 2.0.1
 
 - **Vlottere Reactiedrill-flow & focus:**

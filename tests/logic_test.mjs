@@ -7,6 +7,7 @@ import {
   evalSlotCredit,
   expandAcceptedVariants,
   getDomainStats,
+  isVocabVerb,
   scoreToCategory,
   updateWordMastery,
 } from "../frans2_oefenapp/js/utils.js";
@@ -147,5 +148,10 @@ assert.equal(
   }),
   null
 );
+
+// 8. isVocabVerb
+assert.equal(isVocabVerb({ fr: "parler", nl: "spreken", woordsoort: "werkwoord" }), true);
+assert.equal(isVocabVerb({ fr: "le livre", nl: "het boek" }), false);
+assert.equal(isVocabVerb(null), false);
 
 console.log("logic_test.mjs: ALL TESTS PASSED");
