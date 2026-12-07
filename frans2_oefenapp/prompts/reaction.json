@@ -1,0 +1,126 @@
+{
+  "import_split": {
+    "temperature": 0.15,
+    "maxOutputTokens": 4000,
+    "jsonMode": true,
+    "template": "Je bent leerkrachtondersteuner Frans 2 (Vlaamse Examencommissie, B1).\n\nZet onderstaande ruwe voorbeeldtekst met mondelinge oefeningen om naar nette, aparte oefenreeksen per grammatica-/spreekpatroon (bv. ne...pas, specifieke ontkenningen, 'Mais je l'ai déjà...', voornaamwoord y, modale werkwoorden, COD, dubbele voornaamwoorden l'y/les y, enz.).\n\n{{labelInstruction}}\n\nRegels:\n- Splits verschillende oefenpatronen in aparte reeksen.\n- Behoud alle bruikbare vraag→antwoord of zin→herformulering paren uit de tekst.\n- Verbeter overduidelijke kleine Franse typfouten (bv. \"nous ne allons pas\" -> \"nous n'allons pas\").\n- Zet elke 'instructie_nl' in 1 duidelijke NL-zin voor de leerling.\n- Zet bij elk item een korte 'context_nl' (1 korte tip/instructie voor dat specifieke item) en 'register' (\"tu\" of \"vous\").\n\nRuwe tekst (deel {{chunkIndex}}/{{chunkTotal}}):\n\"\"\"\n{{chunkText}}\n\"\"\"\n\nGeef UITSLUITEND geldig JSON terug: {\"reeksen\":[{\"naam\":\"...\",\"instructie_nl\":\"...\",\"register\":\"mix of tu of vous\",\"items\":[{\"prompt_fr\":\"...\",\"model_fr\":\"...\",\"context_nl\":\"...\",\"register\":\"tu of vous\"}]}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "reeksen": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "naam": { "type": "STRING" },
+              "instructie_nl": { "type": "STRING" },
+              "register": { "type": "STRING" },
+              "items": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "OBJECT",
+                  "properties": {
+                    "prompt_fr": { "type": "STRING" },
+                    "model_fr": { "type": "STRING" },
+                    "context_nl": { "type": "STRING" },
+                    "register": { "type": "STRING" }
+                  },
+                  "required": ["prompt_fr", "model_fr", "context_nl", "register"]
+                }
+              }
+            },
+            "required": ["naam", "instructie_nl", "register", "items"]
+          }
+        }
+      },
+      "required": ["reeksen"]
+    }
+  },
+  "generate_template": {
+    "temperature": 0.55,
+    "maxOutputTokens": 1800,
+    "jsonMode": true,
+    "template": "Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).\n\nMaak exact {{count}} GLOEDNIEUWE mondelinge reactie-oefeningen die EXACT hetzelfde grammatica-/spreekpatroon drillen als het sjabloon hieronder, maar toegepast op het nieuwe thema.\n\nSjabloon: {{setNaam}}\nDoelinstructie voor de leerling: {{setInstructie}}\nVoorbeeldparen uit het sjabloon:\n{{samplePairs}}\n\n{{themaSpec}}\n\n{{regSpec}}\n\nRegels:\n- Kopieer de oude voorbeeldzinnen NIET letterlijk; maak nieuwe, natuurlijke B1-zinnen met het gekozen thema.\n- Elke 'prompt_fr' lokt exact het doelpatroon uit.\n- Geef bij elke vraag het exacte foutloze 'expected_fr' (modelantwoord) én een korte 'context_nl' (1 korte tip voor dit item, zonder het antwoord te verklappen).\n\nGeef UITSLUITEND geldig JSON terug: {\"vragen\":[{\"prompt_fr\":\"...\",\"expected_fr\":\"...\",\"context_nl\":\"...\",\"doel_nl\":\"kort label (2-4 woorden)\",\"register\":\"tu of vous\",\"starters\":[\"optionele korte aanzet...\"]}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "vragen": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "prompt_fr": { "type": "STRING" },
+              "expected_fr": { "type": "STRING" },
+              "context_nl": { "type": "STRING" },
+              "doel_nl": { "type": "STRING" },
+              "register": { "type": "STRING" },
+              "starters": { "type": "ARRAY", "items": { "type": "STRING" } }
+            },
+            "required": ["prompt_fr", "expected_fr", "context_nl", "doel_nl", "register", "starters"]
+          }
+        }
+      },
+      "required": ["vragen"]
+    }
+  },
+  "generate_free": {
+    "temperature": 0.55,
+    "maxOutputTokens": 1600,
+    "jsonMode": true,
+    "template": "Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).\n\nMaak exact {{count}} korte, realistische gespreksreactie-prikkels (adjacency pairs) waarop de leerling spontaan met 1 volledige Franse zin moet reageren.\n\n{{themaSpec}}\n\n{{doelSpec}}\n\n{{regSpec}}\n\nRegels: elke 'prompt_fr' is 1-2 korte natuurlijke Franse zinnen van de gesprekspartner (geen lange uitleg). 'context_nl' beschrijft in 1 korte NL-zin wie spreekt en wat de leerling kort moet doen (bv. beleefd weigeren + reden, mening geven + waarom, kort navragen, alternatief voorstellen). Geef bij elke vraag 2 korte, realistische B1-reactiestarters in het juiste register.\n\nGeef UITSLUITEND geldig JSON terug: {\"vragen\":[{\"prompt_fr\":\"...\",\"context_nl\":\"...\",\"doel_nl\":\"kort label (2-4 woorden)\",\"register\":\"tu of vous\",\"starters\":[\"starter 1...\",\"starter 2...\"]}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "vragen": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "prompt_fr": { "type": "STRING" },
+              "context_nl": { "type": "STRING" },
+              "doel_nl": { "type": "STRING" },
+              "register": { "type": "STRING" },
+              "starters": { "type": "ARRAY", "items": { "type": "STRING" } }
+            },
+            "required": ["prompt_fr", "context_nl", "doel_nl", "register", "starters"]
+          }
+        }
+      },
+      "required": ["vragen"]
+    }
+  },
+  "evaluate_answer": {
+    "temperature": 0.15,
+    "maxOutputTokens": 900,
+    "jsonMode": true,
+    "template": "Je bent strenge, constructieve examencoach Frans 2 (Vlaamse Examencommissie, B1) voor een snelle 1-zin-reactiedrill.\n\nVraag/opmerking van gesprekspartner: \"{{promptFr}}\"\n\nSituatie/opdracht (NL): {{contextNl}}\n\nVerwacht register: {{registerLabel}}\n\n{{patternContext}}\n\n{{inputInstruction}}\n\nBeoordeel strikt op B1-niveau:\n- reactie_register (0-4): past de reactie inhoudelijk op de vraag + klopt het gevraagde patroon en register ({{registerCode}})?\n- taal (0-4): grammatica (tijden, vervoeging, voornaamwoorden, lidwoorden, zinsbouw) en B1-woordenschat\n- uitspraak_vlotheid (0-2): verstaanbare Franse uitspraak & vlotheid (bij getypte tekst: geef 2 als de zin natuurlijk klinkt, anders 1)\nGeef max. 2 korte, concrete NL-tips en 1 natuurlijke, correcte Franse B1-verbetering ('model_recast') die zo dicht mogelijk bij de eigen bedoelde zin (en het gevraagde patroon) blijft.\n\nGeef UITSLUITEND geldig JSON terug: {\"transcript\":\"letterlijke Franse zin van de leerling\",\"reactie_register\":0,\"taal\":0,\"uitspraak_vlotheid\":0,\"tips\":[\"korte tip 1\"],\"model_recast\":\"natuurlijke B1-verbetering van haar eigen zin\"}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "transcript": { "type": "STRING" },
+        "reactie_register": { "type": "INTEGER" },
+        "taal": { "type": "INTEGER" },
+        "uitspraak_vlotheid": { "type": "INTEGER" },
+        "tips": { "type": "ARRAY", "items": { "type": "STRING" } },
+        "model_recast": { "type": "STRING" }
+      },
+      "required": ["transcript", "reactie_register", "taal", "uitspraak_vlotheid", "tips", "model_recast"]
+    }
+  },
+  "evaluate_uptake": {
+    "temperature": 0.15,
+    "maxOutputTokens": 600,
+    "jsonMode": true,
+    "template": "Je controleert een korte mondelinge herhaalstap (oral uptake) voor Frans 2 (B1).\n\nVraag: \"{{promptFr}}\" (register: {{registerCode}})\n\nVerbeterde doelzin: \"{{modelRecast}}\"\n\n{{inputInstruction}}\n\nGeef UITSLUITEND geldig JSON terug: {\"transcript\":\"letterlijke Franse zin\",\"passed\":true,\"scorePct\":80,\"feedback\":\"1 korte aanmoedigende of bijsturende NL-zin (max 18 woorden)\"}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "transcript": { "type": "STRING" },
+        "passed": { "type": "BOOLEAN" },
+        "scorePct": { "type": "INTEGER" },
+        "feedback": { "type": "STRING" }
+      },
+      "required": ["transcript", "passed", "scorePct", "feedback"]
+    }
+  }
+}

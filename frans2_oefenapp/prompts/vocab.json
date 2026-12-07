@@ -1,0 +1,21 @@
+{
+  "sentences": {
+    "temperature": 0.55,
+    "maxOutputTokens": 1800,
+    "jsonMode": true,
+    "template": "Maak voor een Vlaamse leerling (Frans niveau B1, thema: {{scopeLabel}}) voor elk van de {{count}} doelwoorden precies 2 verschillende, natuurlijke Franse voorbeeldzinnen (8-15 woorden per zin; totaal {{total}} zinnen).\n\nDoelwoorden:\n{{wordLines}}\n\nGeef UITSLUITEND een JSON-array terug met objecten: {\"targetWord\":\"exact Frans doelwoord uit de lijst\",\"fr\":\"Franse zin\",\"nl\":\"natuurlijke Nederlandse vertaling\",\"gat\":\"het exacte ingevulde Franse woord/woordgroep zoals het letterlijk in fr staat\"}.\n\nRegels: \"gat\" moet letterlijk in \"fr\" voorkomen, varieer context en tijden (présent, passé composé, futur), duidelijke context zodat de leerling het woord kan afleiden.",
+    "responseSchema": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "targetWord": { "type": "STRING" },
+          "fr": { "type": "STRING" },
+          "nl": { "type": "STRING" },
+          "gat": { "type": "STRING" }
+        },
+        "required": ["targetWord", "fr", "nl", "gat"]
+      }
+    }
+  }
+}

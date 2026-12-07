@@ -1,0 +1,42 @@
+{
+  "generate": {
+    "temperature": 0.6,
+    "maxOutputTokens": 1800,
+    "jsonMode": true,
+    "template": "Je bent een ervaren docent Frans (Vlaamse Examencommissie Frans 2, 2de graad doorstroomfinaliteit, niveau B1).\n\nOnderdeel: {{topicNaam}} ({{pijlerTitel}})\nRegel: {{uitleg}}\nVoorbeelden:\n{{exLines}}{{weakBlock}}{{focusBlock}}\n\nMaak precies {{count}} gevarieerde, concrete B1-grammatica-oefeningen (type: {{typeLabel}}).\nInstructie oefentype: {{typeSpec}}\n\nGeef UITSLUITEND een JSON-array met exact {{count}} objecten: [{\"type\":\"invul|transformatie|foutenjacht|combineren|vertaling|productie\",\"opdracht_nl\":\"heldere korte NL opdracht\",\"context_fr\":\"Franse opgavezin (of lege string bij vertaling/productie)\",\"hint\":\"optionele korte NL hint of lege string\",\"doelregel\":\"korte tag van het geteste deelaspect\"}]",
+    "responseSchema": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "type": { "type": "STRING" },
+          "opdracht_nl": { "type": "STRING" },
+          "context_fr": { "type": "STRING" },
+          "hint": { "type": "STRING" },
+          "doelregel": { "type": "STRING" }
+        },
+        "required": ["type", "opdracht_nl", "context_fr", "hint", "doelregel"]
+      }
+    }
+  },
+  "evaluate": {
+    "temperature": 0.15,
+    "maxOutputTokens": 1800,
+    "jsonMode": true,
+    "template": "Je bent een strenge, didactisch sterke docent Frans (Vlaamse Examencommissie B1).\n\nGrammatica-onderdeel: {{topicNaam}} — {{uitleg}}\n\nBeoordeel deze {{count}} leerlingantwoorden eerlijk en streng op het gevraagde grammaticapunt (let op vervoeging, accord, lidwoorden, accenten en zinsbouw; accepteer geldige alternatieve Franse formuleringen als ze grammaticaal 100% correct zijn).\n\n{{qaLines}}\n\nGeef UITSLUITEND een JSON-array met exact {{count}} objecten in dezelfde volgorde: [{\"vraagNr\":1,\"oordeel\":\"juist|bijna|fout\",\"uitleg\":\"1-2 korte concrete NL zinnen\",\"modeloplossing\":\"beste correcte Franse zin\",\"fouttype\":\"korte NL tag (bv. accord met être, accent) of lege string bij juist\"}]",
+    "responseSchema": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "vraagNr": { "type": "INTEGER" },
+          "oordeel": { "type": "STRING" },
+          "uitleg": { "type": "STRING" },
+          "modeloplossing": { "type": "STRING" },
+          "fouttype": { "type": "STRING" }
+        },
+        "required": ["vraagNr", "oordeel", "uitleg", "modeloplossing", "fouttype"]
+      }
+    }
+  }
+}

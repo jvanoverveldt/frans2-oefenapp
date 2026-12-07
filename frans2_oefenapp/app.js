@@ -1,6 +1,7 @@
 const LOCAL_FALLBACK_KEY = "frans2_progress_fallback_v1";
 const FRENCH_ACCENTS = ["é", "è", "ê", "ë", "à", "â", "ç", "ù", "û", "ô", "î", "ï", "œ"];
 const LEITNER_HOURS = [0, 0, 24, 72, 240]; // box 2: 1d, box 3: 3d, box 4 (beheerst): 10d
+const PROMPT_DOMAINS = ["vocab", "grammar", "writing", "speaking", "reaction"];
 const STATUS_LABELS = {
   niet_gestart: "Niet gestart",
   oefenen: "Oefenen",
@@ -9,6 +10,7 @@ const STATUS_LABELS = {
 
 const App = {
   curriculum: null,
+  prompts: {},
   progress: null,
   config: { model: "gemini-3.5-flash-lite", hasKey: false, maskedKey: "", keySource: "none" },
   serverMode: true,
@@ -144,12 +146,19 @@ function showBanner(msg, isError = false) {
 }
 
 async function loadInitialData() {
-  const [currResp, tplResp] = await Promise.all([
+  const [currResp, tplResp, ...promptResps] = await Promise.all([
     fetch("./curriculum.json"),
     fetch("./reaction_templates.json").catch(() => null),
+    ...PROMPT_DOMAINS.map((d) => fetch(`./prompts/${d}.json`)),
   ]);
   if (!currResp.ok) throw new Error("Kan curriculum.json niet laden.");
   App.curriculum = await currResp.json();
+  for (let i = 0; i < PROMPT_DOMAINS.length; i++) {
+    const d = PROMPT_DOMAINS[i];
+    const r = promptResps[i];
+    if (!r || !r.ok) throw new Error(`Kan prompts/${d}.json niet laden.`);
+    App.prompts[d] = await r.json();
+  }
   if (tplResp && tplResp.ok) {
     try {
       const parsed = await tplResp.json();
@@ -223,16 +232,25 @@ function parseGeminiJsonSafe(rawText) {
   let attempt = tryParse(cleaned);
   if (attempt.ok) return attempt.value;
 
-  // Extract outermost JSON object/array if wrapped in extra prose
-  const firstBrace = cleaned.indexOf("{");
-  const lastBrace = cleaned.lastIndexOf("}");
-  if (firstBrace >= 0 && lastBrace > firstBrace) {
-    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+  // Extract outermost JSON object or array if wrapped in extra prose
+  const firstObj = cleaned.indexOf("{");
+  const firstArr = cleaned.indexOf("[");
+  let start = -1;
+  let end = -1;
+  if (firstObj >= 0 && (firstArr < 0 || firstObj < firstArr)) {
+    start = firstObj;
+    end = cleaned.lastIndexOf("}");
+  } else if (firstArr >= 0) {
+    start = firstArr;
+    end = cleaned.lastIndexOf("]");
+  }
+  if (start >= 0 && end > start) {
+    cleaned = cleaned.slice(start, end + 1);
     attempt = tryParse(cleaned);
     if (attempt.ok) return attempt.value;
   }
 
-  // Repair trailing commas before } or ] and unescaped newlines/tabs
+  // Repair trailing commas before } or ] and control chars
   const repaired = cleaned
     .replace(/,\s*([}\]])/g, "$1")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ");
@@ -240,6 +258,34 @@ function parseGeminiJsonSafe(rawText) {
   if (attempt.ok) return attempt.value;
 
   throw attempt.err;
+}
+
+function renderPromptTemplate(template, vars = {}) {
+  return String(template || "")
+    .replace(/\{\{(\w+)\}\}/g, (_, key) => (vars[key] !== undefined && vars[key] !== null ? String(vars[key]) : ""))
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+async function runPrompt(promptKey, vars = {}, { audioBase64 = null, audioMime = null, overrides = {} } = {}) {
+  const [domain, name] = String(promptKey || "").split(".");
+  const def = App.prompts?.[domain]?.[name];
+  if (!def || !def.template) {
+    throw new Error(`Prompt '${promptKey}' niet geladen.`);
+  }
+  const promptText = renderPromptTemplate(def.template, vars);
+  const parts = [{ text: promptText }];
+  if (audioBase64) {
+    parts.push({ inlineData: { mimeType: audioMime, data: audioBase64 } });
+  }
+  return callGemini({
+    contents: [{ role: "user", parts }],
+    systemInstruction: def.systemInstruction || "",
+    jsonMode: def.jsonMode !== false,
+    responseSchema: def.responseSchema || null,
+    maxOutputTokens: overrides.maxOutputTokens ?? def.maxOutputTokens ?? 1400,
+    temperature: overrides.temperature ?? def.temperature ?? 0.55,
+  });
 }
 
 async function callGemini({ prompt, systemInstruction = "", jsonMode = false, responseSchema = null, contents = null, maxOutputTokens = 1400, temperature = 0.55 }) {
@@ -1290,14 +1336,12 @@ async function generateAiVocabSentences() {
 
   try {
     const wordLines = targets.map((w) => `- ${w.fr} (${w.nl})`).join("\n");
-    const prompt = [
-      `Maak voor een Vlaamse leerling (Frans niveau B1, thema: ${scopeLabel}) voor elk van de ${targets.length} doelwoorden precies 2 verschillende, natuurlijke Franse voorbeeldzinnen (8-15 woorden per zin; totaal ${targets.length * 2} zinnen).`,
-      `Doelwoorden:\n${wordLines}`,
-      `Geef UITSLUITEND een JSON-array terug met objecten: {"targetWord":"exact Frans doelwoord uit de lijst","fr":"Franse zin","nl":"natuurlijke Nederlandse vertaling","gat":"het exacte ingevulde Franse woord/woordgroep zoals het letterlijk in fr staat"}.`,
-      `Regels: "gat" moet letterlijk in "fr" voorkomen, varieer context en tijden (présent, passé composé, futur), duidelijke context zodat de leerling het woord kan afleiden.`,
-    ].join("\n\n");
-
-    const parsed = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1800 });
+    const parsed = await runPrompt("vocab.sentences", {
+      scopeLabel,
+      count: targets.length,
+      total: targets.length * 2,
+      wordLines,
+    });
     if (!Array.isArray(parsed)) throw new Error("Onverwacht antwoordformaat van Gemini.");
 
     const byLower = new Map(targets.map((t) => [t.fr.toLowerCase(), t]));
@@ -2060,7 +2104,7 @@ function pickRandomWritingPair() {
   document.getElementById("write-doel-select").value = doel.id;
 }
 
-function buildWritingGenPrompt(mode) {
+async function generateWritingTasksViaPrompt(mode) {
   const doelen = App.curriculum.communicatieve_doelen;
   const wfs = App.curriculum.woordvelden;
 
@@ -2073,13 +2117,16 @@ function buildWritingGenPrompt(mode) {
     const d2 = shuffledDoel[1];
     const words1 = shuffleArray(wf1.woorden).slice(0, 8).map((w) => w.fr).join(", ");
     const words2 = shuffleArray(wf2.woorden).slice(0, 8).map((w) => w.fr).join(", ");
-    return [
-      `Je bent examenmaker voor de Vlaamse Examencommissie 'Frans 2' (2de graad doorstroomfinaliteit, niveau B1).`,
-      `Genereer een realistisch digitaal examen met EXACT 2 opdrachten (totaal 90 min):`,
-      `Opdracht 1 (type "schrijven", 29%): thema "${wf1.titel_nl}" (sfeerwoorden: ${words1}), doel "${d1.naam}" (${d1.beschrijving}). Geen inkomende brontekst nodig (brontekst: "").`,
-      `Opdracht 2 (type "interactie", 29%): thema "${wf2.titel_nl}" (sfeerwoorden: ${words2}), doel "${d2.naam}" (${d2.beschrijving}). Voeg een realistisch kort inkomend Frans bericht/e-mail/forumbericht (50-90 woorden) toe in "brontekst" waarop de leerling moet antwoorden.`,
-      `Geef UITSLUITEND geldig JSON terug: {"opdrachten":[{"type":"schrijven|interactie","titel":"korte NL titel","thema":"...","doel":"...","context":"heldere NL opdrachtomschrijving (2-3 zinnen)","brontekst":"Frans inkomend bericht of lege string","ontvanger":"bv. gemeente / vriend(in)","register":"neutraal/formeel (vous) of informeel (tu)","vereisten":["inhoudspunt 1","inhoudspunt 2","inhoudspunt 3","inhoudspunt 4"],"richtwoorden":"120-160"}]}`,
-    ].join("\n\n");
+    return runPrompt("writing.generate_exam", {
+      wf1Titel: wf1.titel_nl,
+      words1,
+      d1Naam: d1.naam,
+      d1Beschrijving: d1.beschrijving,
+      wf2Titel: wf2.titel_nl,
+      words2,
+      d2Naam: d2.naam,
+      d2Beschrijving: d2.beschrijving,
+    });
   }
 
   const wf = wfs.find((w) => w.id === App.write.wfId) || wfs[0];
@@ -2087,16 +2134,19 @@ function buildWritingGenPrompt(mode) {
   const sampleWords = shuffleArray(wf.woorden).slice(0, 8).map((w) => w.fr).join(", ");
   const isInter = mode === "interactie";
 
-  return [
-    `Je bent examenmaker voor de Vlaamse Examencommissie 'Frans 2' (2de graad doorstroomfinaliteit, niveau B1).`,
-    `Maak EXACT 1 realistische ${isInter ? "opdracht Schriftelijke Interactie (reageren op een bericht)" : "Schrijfopdracht"} voor 45 minuten.`,
-    `Thema: ${wf.titel_nl} (${wf.titel_fr}) · inspiratiewoorden: ${sampleWords}.`,
-    `Communicatief doel: ${doel.naam} — ${doel.beschrijving}. Typische tekstsoorten: ${doel.tekstsoorten.join(", ")}.`,
-    isInter
+  return runPrompt("writing.generate_single", {
+    modeLabel: isInter ? "opdracht Schriftelijke Interactie (reageren op een bericht)" : "Schrijfopdracht",
+    mode,
+    wfTitelNl: wf.titel_nl,
+    wfTitelFr: wf.titel_fr,
+    sampleWords,
+    doelNaam: doel.naam,
+    doelBeschrijving: doel.beschrijving,
+    tekstsoorten: doel.tekstsoorten.join(", "),
+    bronInstructie: isInter
       ? `Schrijf een authentiek, kort inkomend Frans bericht (e-mail, uitnodiging of forumbericht van 55-90 woorden) in "brontekst" waarop de leerling in het Frans moet reageren.`
       : `Laat "brontekst" een lege string "".`,
-    `Geef UITSLUITEND geldig JSON terug: {"opdrachten":[{"type":"${mode}","titel":"korte NL titel","thema":"${wf.titel_nl}","doel":"${doel.naam}","context":"heldere NL opdrachtomschrijving (2-3 zinnen)","brontekst":"...","ontvanger":"...","register":"neutraal/formeel (vous) of informeel (tu)","vereisten":["punt 1","punt 2","punt 3","punt 4"],"richtwoorden":"120-160"}]}`,
-  ].join("\n\n");
+  });
 }
 
 async function generateWritingAssignment() {
@@ -2126,11 +2176,7 @@ async function generateWritingAssignment() {
   try {
     const mode = App.write.mode;
     const modeObj = getWritingModeObj(mode);
-    const data = await callGemini({
-      prompt: buildWritingGenPrompt(mode),
-      jsonMode: true,
-      maxOutputTokens: 1300,
-    });
+    const data = await generateWritingTasksViaPrompt(mode);
     const tasks = Array.isArray(data?.opdrachten) ? data.opdrachten : [];
     if (!tasks.length) throw new Error("Gemini gaf geen geldige opdracht terug. Probeer opnieuw.");
 
@@ -2184,27 +2230,19 @@ async function evaluateSingleTask(task, text, prevEval = null) {
     ? `\nDit is een VERBETERPOGING na eerdere feedback (vorige score: ${prevEval.totaalOp20}/20). Eerdere aandachtspunten: ${(prevEval.fouten || []).map((f) => f.citaat).join("; ")}. Beoordeel streng op de NIEUWE tekst (ook als die slechter is!) en benoem kort wat beter of slechter is.`
     : "";
 
-  const strictRules = [
-    `STRENGE EXAMENCOMMISSIE-NORM (niveau B1, geen troostpunten; 10/20 = minimum om te slagen voor B1):`,
-    `- Gebruik exact de opgegeven maxima (som = 20) en enkel gehele getallen van 0 t.e.m. max.`,
-    `- taakvoltooiing (/4): straf duidelijk af bij te weinig woorden (<110), ontbrekende vereisten of ontwijkende antwoorden ("je sais pas").`,
-    `- grammatica (/4): max 1/4 bij herhaalde basisfouten (foute vervoegingen zoals 'je boit'/'je prefer', verkeerd woordgeslacht zoals 'la cocktail', stelselmatig weglaten van 'ne' in standaardtaal, of enkel A1/A2-zinnen).`,
-    `- spelling_uitspraak (/2): 2/2 enkel bij max 1-2 lichte foutjes; 1/2 bij meerdere fouten maar verzorgde tekst; 0/2 bij veelvuldige fouten tegen accenten, apostroffen ('cest','jaime','lalcohol'), hoofdletters of basisspelling ('rum','crevete','bizzare').`,
-    `- register (/2): 0/2 als het register botst met de ontvanger (bv. 'Monsieur le Directeur' op een informeel forum, of 'tu' tegen een onbekende ambtenaar).`,
-    `- layout (/2): 0-1/2 als aanspreking, alinea's of afsluitende groet ontbreken of niet passen bij de tekstsoort.`,
-    `- Citaten in "fouten" MOETEN letterlijk gekopieerd zijn uit de tekst van de leerling (verzin geen woorden).`,
-  ].join("\n");
-
-  const prompt = [
-    `Je bent een strenge, eerlijke examinator van de Vlaamse Examencommissie 'Frans 2' (2de graad doorstroomfinaliteit, niveau B1).`,
-    `Opdracht (${task.type}): ${task.titel}\nContext: ${task.context}${task.brontekst ? `\nInkomend bericht: ${task.brontekst}` : ""}\nRegister: ${task.register} · Richtlengte: ${task.richtwoorden} woorden\nVereisten: ${(task.vereisten || []).join(" | ")}`,
-    `Tekst van de leerling (${countWords(text)} woorden):\n"""\n${text.trim()}\n"""`,
-    `Beoordelingscriteria (geef alle 7 in het Nederlands):\n${criteriaLines}\n\n${strictRules}${prevBlock}`,
-    `Belangrijk: herschrijf NIET de volledige tekst; geef maximaal 3 tot 5 concrete, belangrijkste fouten/verbeterpunten zodat de leerling ze zelf kan verbeteren.`,
-    `Geef UITSLUITEND geldig JSON terug: {"samenvatting":"2 korte NL zinnen","sterktes":["..."],"criteria":[{"id":"taakvoltooiing","naam":"Taakvoltooiing","score":2,"max":4,"feedback":"1 korte concrete NL zin"}],"fouten":[{"citaat":"EXACT stukje uit leerlingtekst","type":"grammatica|spelling|woordenschat|register|structuur","uitleg":"korte NL uitleg waarom fout","tip":"richtinggevende hint om zelf te verbeteren"}]}`,
-  ].join("\n\n");
-
-  const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1500, temperature: 0.15 });
+  const res = await runPrompt("writing.evaluate", {
+    taskType: task.type,
+    taskTitel: task.titel,
+    taskContext: task.context,
+    bronBlock: task.brontekst ? `\nInkomend bericht: ${task.brontekst}` : "",
+    taskRegister: task.register,
+    taskRichtwoorden: task.richtwoorden,
+    vereisten: (task.vereisten || []).join(" | "),
+    wordCount: countWords(text),
+    studentText: text.trim(),
+    criteriaLines,
+    prevBlock,
+  });
   const rawCriteria = Array.isArray(res.criteria) ? res.criteria : [];
   const byId = new Map(rawCriteria.map((cr) => [String(cr.id || "").toLowerCase(), cr]));
 
@@ -3126,13 +3164,12 @@ async function generateSpeakingAssignment() {
     const sampleWords = shuffleArray(wf.woorden).slice(0, 8).map((w) => w.fr).join(", ");
 
     if (App.speak.mode === "monoloog") {
-      const prompt = [
-        `Je bent examenmaker voor Vlaamse Examencommissie 'Frans 2' (2de graad, B1).`,
-        `Maak 1 realistische spreekopdracht (Monoloog thuisopdracht, 8%, ca. 2-3 minuten spreken).`,
-        `Thema: ${wf.titel_nl} (sfeerwoorden: ${sampleWords}). Doel: ${doel.naam} (${doel.beschrijving}).`,
-        `Geef UITSLUITEND geldig JSON terug: {"titel":"korte NL titel","thema":"${wf.titel_nl}","doel":"${doel.naam}","context":"heldere NL opdrachtomschrijving (2-3 zinnen)","register":"neutraal/formeel (vous) of informeel (tu)","richtduur":"2-3 minuten","spreekpunten":["punt 1","punt 2","punt 3","punt 4"]}`,
-      ].join("\n\n");
-      const task = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 700, temperature: 0.65 });
+      const task = await runPrompt("speaking.generate_monologue", {
+        wfTitel: wf.titel_nl,
+        sampleWords,
+        doelNaam: doel.naam,
+        doelBeschrijving: doel.beschrijving,
+      });
       App.speak.monologue = {
         id: `mono_${Date.now()}`,
         task,
@@ -3154,13 +3191,12 @@ async function generateSpeakingAssignment() {
       };
       startSpeakTimer(App.speak.monologue);
     } else {
-      const prompt = [
-        `Je bent examenmaker voor Vlaamse Examencommissie 'Frans 2' (2de graad, B1).`,
-        `Maak 1 realistische casus voor het Mondeling Gesprek (30%, 15 min voorbereiding + 10 min rollenspel met examinator).`,
-        `Thema: ${wf.titel_nl} (sfeerwoorden: ${sampleWords}). Doel: ${doel.naam} (${doel.beschrijving}).`,
-        `Geef UITSLUITEND geldig JSON terug: {"titel":"korte NL titel","thema":"${wf.titel_nl}","doel":"${doel.naam}","rol_leerling":"wie de leerling speelt (NL)","rol_examinator":"wie de examinator speelt (NL)","register":"neutraal/formeel (vous) of informeel (tu)","context":"heldere NL situatie (2-3 zinnen)","gesprekspunten":["punt 1","punt 2","punt 3","punt 4"],"openingszin_examinator":"korte, natuurlijke Franse openingszin waarmee de examinator het gesprek start"}`,
-      ].join("\n\n");
-      const casus = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 800, temperature: 0.65 });
+      const casus = await runPrompt("speaking.generate_dialogue", {
+        wfTitel: wf.titel_nl,
+        sampleWords,
+        doelNaam: doel.naam,
+        doelBeschrijving: doel.beschrijving,
+      });
       App.speak.dialogue = {
         id: `gespr_${Date.now()}`,
         strict: isStrictExam,
@@ -3230,28 +3266,21 @@ async function evaluateMonologue() {
       ? `\nDit is een VERBETER-OPNAME (vorige score: ${m.poging1.totaalOp20}/20). Vorige verbeterpunten: ${(m.poging1.fouten || []).map((f) => f.uitleg).join("; ")}. Beoordeel streng op deze nieuwe opname en benoem concreet wat verbeterd is.`
       : "";
 
-    const promptText = [
-      `Je bent een strenge, eerlijke examinator van de Vlaamse Examencommissie 'Frans 2' (2de graad, niveau B1).`,
-      `Beoordeel deze gesproken Franse Monoloog (thuisopdracht, 8%).`,
-      `Opdracht: ${m.task.titel}\nContext: ${m.task.context}\nRegister: ${m.task.register} · Spreekpunten: ${(m.task.spreekpunten || []).join(" | ")}`,
-      hasAudio
-        ? `Luister aandachtig naar de bijgevoegde audio-opname. Transcribeer EERST letterlijk wat de leerling in het Frans zegt (inclusief eventuele spreekfouten, aarzelingen of verkeerde vormen) en beoordeel daarna ook echt de uitspraak, klanken, liaison, intonatie en vlotheid.`
-        : `Tekst-fallback (geen audio beschikbaar, beoordeel uitspraak_vlotheid conservatief op max 2/4 met melding):\n"""\n${m.textFallback.trim()}\n"""`,
-      `Criteria (som maxima = 20; 10/20 = minimum om te slagen voor B1, geen troostpunten):\n${critLines}${prevBlock}`,
-      `Geef UITSLUITEND geldig JSON terug: {"transcript":"letterlijke Franse transcriptie","samenvatting":"2 korte NL zinnen","uitspraakFeedback":"concrete NL feedback over Franse klanken, liaison, intonatie en tempo","sterktes":["..."],"criteria":[{"id":"taakvoltooiing","naam":"Taakvoltooiing & inhoud","score":3,"max":4,"feedback":"1 korte NL zin"}],"fouten":[{"citaat":"letterlijk uit transcript","type":"uitspraak|grammatica|woordenschat|structuur|register","uitleg":"korte NL uitleg","tip":"concrete oefentip"}]}`,
-    ].join("\n\n");
-
-    const parts = [{ text: promptText }];
-    if (hasAudio) {
-      parts.push({ inlineData: { mimeType: m.audioMime, data: m.audioBase64 } });
-    }
-
-    const res = await callGemini({
-      contents: [{ role: "user", parts }],
-      jsonMode: true,
-      maxOutputTokens: 1600,
-      temperature: 0.15,
-    });
+    const res = await runPrompt(
+      "speaking.evaluate_monologue",
+      {
+        titel: m.task.titel,
+        context: m.task.context,
+        register: m.task.register,
+        spreekpunten: (m.task.spreekpunten || []).join(" | "),
+        inputInstruction: hasAudio
+          ? `Luister aandachtig naar de bijgevoegde audio-opname. Transcribeer EERST letterlijk wat de leerling in het Frans zegt (inclusief eventuele spreekfouten, aarzelingen of verkeerde vormen) en beoordeel daarna ook echt de uitspraak, klanken, liaison, intonatie en vlotheid.`
+          : `Tekst-fallback (geen audio beschikbaar, beoordeel uitspraak_vlotheid conservatief op max 2/4 met melding):\n"""\n${m.textFallback.trim()}\n"""`,
+        critLines,
+        prevBlock,
+      },
+      hasAudio ? { audioBase64: m.audioBase64, audioMime: m.audioMime } : {}
+    );
     const ev = normalizeOralEval(res);
     ev.datum = new Date().toISOString();
     m.audioDirty = false;
@@ -3325,27 +3354,22 @@ async function sendDialogueTurn({ audioBase64 = null, audioMime = null, typedTex
       .map((t) => `${t.role === "examiner" ? "Examinator" : "Leerling"}: ${t.text}`)
       .join("\n");
 
-    const promptText = [
-      `Je bent de Franstalige examinator tijdens een 10-minutengesprek voor Vlaamse Examencommissie 'Frans 2' (niveau B1).`,
-      `Casus: ${d.casus.titel} (${d.casus.context})\nJouw rol: ${d.casus.rol_examinator} · Rol leerling: ${d.casus.rol_leerling} · Register: ${d.casus.register}\nGesprekspunten die aan bod moeten komen: ${(d.casus.gesprekspunten || []).join(" | ")}`,
-      `Gesprek tot nu toe:\n${recentHistory}`,
-      audioBase64
-        ? `De leerling antwoordde zojuist met de bijgevoegde Franse audio. Transcribeer kort en letterlijk wat ze zei, maak 1 zeer korte interne uitspraaknotitie (max 12 woorden), en antwoord daarna natuurlijk als examinator in het Frans (2-4 zinnen, B1-niveau, blijf in je rol, stel een logische of subtiel spontane vervolgvraag).`
-        : `De leerling antwoordde (tekst-fallback): "${typedText.trim()}". Antwoord natuurlijk als examinator in het Frans (2-4 zinnen, B1-niveau, blijf in je rol, stel een logische of subtiel spontane vervolgvraag).`,
-      `Geef UITSLUITEND geldig JSON terug: {"leerlingTranscript":"letterlijke Franse tekst van leerling","uitspraakNotitie":"korte NL notitie over uitspraak/vlotheid of lege string","examinatorAntwoord":"jouw Franse antwoord als examinator"}`,
-    ].join("\n\n");
-
-    const parts = [{ text: promptText }];
-    if (audioBase64) {
-      parts.push({ inlineData: { mimeType: audioMime, data: audioBase64 } });
-    }
-
-    const res = await callGemini({
-      contents: [{ role: "user", parts }],
-      jsonMode: true,
-      maxOutputTokens: 700,
-      temperature: 0.5,
-    });
+    const res = await runPrompt(
+      "speaking.dialogue_turn",
+      {
+        titel: d.casus.titel,
+        context: d.casus.context,
+        rolExaminator: d.casus.rol_examinator,
+        rolLeerling: d.casus.rol_leerling,
+        register: d.casus.register,
+        gesprekspunten: (d.casus.gesprekspunten || []).join(" | "),
+        recentHistory,
+        turnInstruction: audioBase64
+          ? `De leerling antwoordde zojuist met de bijgevoegde Franse audio. Transcribeer kort en letterlijk wat ze zei, maak 1 zeer korte interne uitspraaknotitie (max 12 woorden), en antwoord daarna natuurlijk als examinator in het Frans (2-4 zinnen, B1-niveau, blijf in je rol, stel een logische of subtiel spontane vervolgvraag).`
+          : `De leerling antwoordde (tekst-fallback): "${typedText.trim()}". Antwoord natuurlijk als examinator in het Frans (2-4 zinnen, B1-niveau, blijf in je rol, stel een logische of subtiel spontane vervolgvraag).`,
+      },
+      audioBase64 ? { audioBase64, audioMime } : {}
+    );
 
     const studentText = (res.leerlingTranscript || typedText || "(onverstaanbare audio)").trim();
     const reply = (res.examinatorAntwoord || "Très bien, pouvez-vous m'en dire un peu plus ?").trim();
@@ -3386,16 +3410,14 @@ async function evaluateDialogueSession() {
       .map((t, i) => `${i + 1}. ${t.role === "examiner" ? "Examinator" : "Leerling"}: ${t.text}${t.pronNote ? ` [uitspraak: ${t.pronNote}]` : ""}`)
       .join("\n");
 
-    const prompt = [
-      `Je bent een strenge, eerlijke examinator van de Vlaamse Examencommissie 'Frans 2' (2de graad, niveau B1).`,
-      `Beoordeel dit Mondeling Gesprek (30%) op basis van het volledige transcript en de uitspraaknotities.`,
-      `Casus: ${d.casus.titel} · Context: ${d.casus.context} · Register: ${d.casus.register}\nGesprekspunten: ${(d.casus.gesprekspunten || []).join(" | ")}`,
-      `Volledig gesprek:\n${transcriptLines}`,
-      `Criteria (som maxima = 20; 10/20 = minimum om te slagen voor B1, geen troostpunten; let bij gesprek extra op interactie, spontaan reageren, register en uitspraak):\n${critLines}`,
-      `Geef UITSLUITEND geldig JSON terug: {"samenvatting":"2 korte NL zinnen","uitspraakFeedback":"concrete NL feedback over uitspraak, vlotheid en interactie","sterktes":["..."],"criteria":[{"id":"taakvoltooiing","naam":"Taakvoltooiing & inhoud","score":3,"max":4,"feedback":"1 korte NL zin"}],"fouten":[{"citaat":"letterlijk uit leerlingbeurt","type":"uitspraak|grammatica|woordenschat|interactie|register","uitleg":"korte NL uitleg","tip":"concrete verbeteringstip"}]}`,
-    ].join("\n\n");
-
-    const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1500, temperature: 0.15 });
+    const res = await runPrompt("speaking.evaluate_dialogue", {
+      titel: d.casus.titel,
+      context: d.casus.context,
+      register: d.casus.register,
+      gesprekspunten: (d.casus.gesprekspunten || []).join(" | "),
+      transcriptLines,
+      critLines,
+    });
     const ev = normalizeOralEval(res);
     ev.datum = new Date().toISOString();
     d.evaluation = ev;
@@ -3800,16 +3822,14 @@ async function importReactionSetsFromText() {
     const mergedByKey = new Map();
 
     for (let ci = 0; ci < chunks.length; ci++) {
-      const prompt = [
-        `Je bent leerkrachtondersteuner Frans 2 (Vlaamse Examencommissie, B1).`,
-        `Zet onderstaande ruwe voorbeeldtekst met mondelinge oefeningen om naar nette, aparte oefenreeksen per grammatica-/spreekpatroon (bv. ne...pas, specifieke ontkenningen, 'Mais je l'ai déjà...', voornaamwoord y, modale werkwoorden, COD, dubbele voornaamwoorden l'y/les y, enz.).`,
-        label ? `Overkoepelend thema/label van de leerkracht: "${label}". Gebruik dit als voorvoegsel in elke reeksnaam (bv. "${label} — ...").` : `Geef elke reeks een duidelijke korte titel (bv. "Thema — Patroon").`,
-        `Regels:\n- Splits verschillende oefenpatronen in aparte reeksen.\n- Behoud alle bruikbare vraag→antwoord of zin→herformulering paren uit de tekst.\n- Verbeter overduidelijke kleine Franse typfouten (bv. "nous ne allons pas" -> "nous n'allons pas").\n- Zet elke 'instructie_nl' in 1 duidelijke NL-zin voor de leerling.\n- Zet bij elk item een korte 'context_nl' (1 korte tip/instructie voor dat specifieke item) en 'register' ("tu" of "vous").`,
-        `Ruwe tekst (deel ${ci + 1}/${chunks.length}):\n"""\n${chunks[ci]}\n"""`,
-        `Geef UITSLUITEND geldig JSON terug: {"reeksen":[{"naam":"...","instructie_nl":"...","register":"mix of tu of vous","items":[{"prompt_fr":"...","model_fr":"...","context_nl":"...","register":"tu of vous"}]}]}`,
-      ].join("\n\n");
-
-      const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 4000, temperature: 0.15 });
+      const res = await runPrompt("reaction.import_split", {
+        labelInstruction: label
+          ? `Overkoepelend thema/label van de leerkracht: "${label}". Gebruik dit als voorvoegsel in elke reeksnaam (bv. "${label} — ...").`
+          : `Geef elke reeks een duidelijke korte titel (bv. "Thema — Patroon").`,
+        chunkIndex: ci + 1,
+        chunkTotal: chunks.length,
+        chunkText: chunks[ci],
+      });
       const list = Array.isArray(res?.reeksen) ? res.reeksen : [];
       for (const s of list) {
         const cleanItems = (Array.isArray(s.items) ? s.items : [])
@@ -4037,7 +4057,7 @@ async function generateReactionDrill() {
           ? `Gebruik uitsluitend het formele register ("vous").`
           : `Wissel duidelijk af tussen informeel ("tu") en formeel ("vous") register.`;
 
-    let prompt = "";
+    let res = null;
     let doelLabel = "Mix van doelen";
     let patternRule = "";
 
@@ -4049,15 +4069,14 @@ async function generateReactionDrill() {
         .map((it, i) => `${i + 1}. Prikkel: "${it.prompt_fr}" -> Doelantwoord: "${it.model_fr}"`)
         .join("\n");
 
-      prompt = [
-        `Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).`,
-        `Maak exact ${count} GLOEDNIEUWE mondelinge reactie-oefeningen die EXACT hetzelfde grammatica-/spreekpatroon drillen als het sjabloon hieronder, maar toegepast op het nieuwe thema.`,
-        `Sjabloon: ${selectedSet.naam}\nDoelinstructie voor de leerling: ${selectedSet.instructie_nl}\nVoorbeeldparen uit het sjabloon:\n${samplePairs}`,
+      res = await runPrompt("reaction.generate_template", {
+        count,
+        setNaam: selectedSet.naam,
+        setInstructie: selectedSet.instructie_nl,
+        samplePairs,
         themaSpec,
         regSpec,
-        `Regels:\n- Kopieer de oude voorbeeldzinnen NIET letterlijk; maak nieuwe, natuurlijke B1-zinnen met het gekozen thema.\n- Elke 'prompt_fr' lokt exact het doelpatroon uit.\n- Geef bij elke vraag het exacte foutloze 'expected_fr' (modelantwoord) én een korte 'context_nl' (1 korte tip voor dit item, zonder het antwoord te verklappen).`,
-        `Geef UITSLUITEND geldig JSON terug: {"vragen":[{"prompt_fr":"...","expected_fr":"...","context_nl":"...","doel_nl":"kort label (2-4 woorden)","register":"tu of vous","starters":["optionele korte aanzet..."]}]}`,
-      ].join("\n\n");
+      });
     } else {
       let doelSpec = "";
       if (App.speak.doelId === "__mix") {
@@ -4068,18 +4087,13 @@ async function generateReactionDrill() {
         doelSpec = `Communicatief doel: ${doel.naam}.`;
       }
 
-      prompt = [
-        `Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).`,
-        `Maak exact ${count} korte, realistische gespreksreactie-prikkels (adjacency pairs) waarop de leerling spontaan met 1 volledige Franse zin moet reageren.`,
+      res = await runPrompt("reaction.generate_free", {
+        count,
         themaSpec,
         doelSpec,
         regSpec,
-        `Regels: elke 'prompt_fr' is 1-2 korte natuurlijke Franse zinnen van de gesprekspartner (geen lange uitleg). 'context_nl' beschrijft in 1 korte NL-zin wie spreekt en wat de leerling kort moet doen (bv. beleefd weigeren + reden, mening geven + waarom, kort navragen, alternatief voorstellen). Geef bij elke vraag 2 korte, realistische B1-reactiestarters in het juiste register.`,
-        `Geef UITSLUITEND geldig JSON terug: {"vragen":[{"prompt_fr":"...","context_nl":"...","doel_nl":"kort label (2-4 woorden)","register":"tu of vous","starters":["starter 1...","starter 2..."]}]}`,
-      ].join("\n\n");
+      });
     }
-
-    const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1600, temperature: 0.55 });
     const rawItems = Array.isArray(res?.vragen) ? res.vragen : [];
     if (!rawItems.length) throw new Error("Geen reactievragen ontvangen. Probeer opnieuw.");
 
@@ -4141,40 +4155,20 @@ async function submitReactionAnswer({ audioBase64 = null, audioMime = null, type
       ? `PATROONDRILL — extra strikt controleren!\nDoelpatroon: ${item.pattern_rule || item.context_nl}\n${item.expected_fr ? `Richtantwoord (referentie): "${item.expected_fr}"` : ""}\nControleer nadrukkelijk of de leerling het gevraagde patroon echt correct toepast (juiste ontkenning/de/d'/voornaamwoorden/tijd/register). Kleine geldige variaties (bv. mannelijk/vrouwelijk accord of een ander logisch woord dat het patroon correct gebruikt) zijn ook goed.`
       : "";
 
-    const promptText = [
-      `Je bent strenge, constructieve examencoach Frans 2 (Vlaamse Examencommissie, B1) voor een snelle 1-zin-reactiedrill.`,
-      `Vraag/opmerking van gesprekspartner: "${item.prompt_fr}"`,
-      `Situatie/opdracht (NL): ${item.context_nl}`,
-      `Verwacht register: ${item.register === "vous" ? "formeel (vous)" : "informeel (tu)"}`,
-      patternContext,
-      audioBase64
-        ? `Beoordeel de bijgevoegde Franse audio-reactie van de leerling. Transcribeer letterlijk wat ze zei.`
-        : `Beoordeel de getypte Franse reactie (tekst-fallback): "${typedText.trim()}".`,
-      `Beoordeel strikt op B1-niveau:\n- reactie_register (0-4): past de reactie inhoudelijk op de vraag + klopt het gevraagde patroon en register (${item.register})?\n- taal (0-4): grammatica (tijden, vervoeging, voornaamwoorden, lidwoorden, zinsbouw) en B1-woordenschat\n- uitspraak_vlotheid (0-2): verstaanbare Franse uitspraak & vlotheid (bij getypte tekst: geef 2 als de zin natuurlijk klinkt, anders 1)\nGeef max. 2 korte, concrete NL-tips en 1 natuurlijke, correcte Franse B1-verbetering ('model_recast') die zo dicht mogelijk bij de eigen bedoelde zin (en het gevraagde patroon) blijft.`,
-      `Geef UITSLUITEND geldig JSON terug: {"transcript":"letterlijke Franse zin van de leerling","reactie_register":0,"taal":0,"uitspraak_vlotheid":0,"tips":["korte tip 1"],"model_recast":"natuurlijke B1-verbetering van haar eigen zin"}`,
-    ].filter(Boolean).join("\n\n");
-
-    const parts = [{ text: promptText }];
-    if (audioBase64) parts.push({ inlineData: { mimeType: audioMime, data: audioBase64 } });
-
-    const res = await callGemini({
-      contents: [{ role: "user", parts }],
-      jsonMode: true,
-      responseSchema: {
-        type: "OBJECT",
-        properties: {
-          transcript: { type: "STRING" },
-          reactie_register: { type: "INTEGER" },
-          taal: { type: "INTEGER" },
-          uitspraak_vlotheid: { type: "INTEGER" },
-          tips: { type: "ARRAY", items: { type: "STRING" } },
-          model_recast: { type: "STRING" },
-        },
-        required: ["transcript", "reactie_register", "taal", "uitspraak_vlotheid", "tips", "model_recast"],
+    const res = await runPrompt(
+      "reaction.evaluate_answer",
+      {
+        promptFr: item.prompt_fr,
+        contextNl: item.context_nl,
+        registerLabel: item.register === "vous" ? "formeel (vous)" : "informeel (tu)",
+        registerCode: item.register,
+        patternContext,
+        inputInstruction: audioBase64
+          ? `Beoordeel de bijgevoegde Franse audio-reactie van de leerling. Transcribeer letterlijk wat ze zei.`
+          : `Beoordeel de getypte Franse reactie (tekst-fallback): "${typedText.trim()}".`,
       },
-      maxOutputTokens: 900,
-      temperature: 0.15,
-    });
+      audioBase64 ? { audioBase64, audioMime } : {}
+    );
 
     const rr = Math.max(0, Math.min(4, Math.round(Number(res.reactie_register ?? 0))));
     const taal = Math.max(0, Math.min(4, Math.round(Number(res.taal ?? 0))));
@@ -4218,35 +4212,18 @@ async function submitReactionUptake({ audioBase64 = null, audioMime = null, type
   renderSpeakingModule();
 
   try {
-    const promptText = [
-      `Je controleert een korte mondelinge herhaalstap (oral uptake) voor Frans 2 (B1).`,
-      `Vraag: "${item.prompt_fr}" (register: ${item.register})`,
-      `Verbeterde doelzin: "${item.attempt1.modelRecast}"`,
-      audioBase64
-        ? `De leerling sprak haar verbeterde zin opnieuw in via de bijgevoegde audio. Transcribeer letterlijk wat ze zei en controleer of ze nu een correcte, verstaanbare B1-versie van de verbeterde zin heeft uitgesproken (kleine eigen variatie die grammaticaal juist is, is prima).`
-        : `De leerling gaf deze verbeterde zin (tekst-fallback): "${typedText.trim()}". Controleer of de fouten nu opgelost zijn.`,
-      `Geef UITSLUITEND geldig JSON terug: {"transcript":"letterlijke Franse zin","passed":true,"scorePct":80,"feedback":"1 korte aanmoedigende of bijsturende NL-zin (max 18 woorden)"}`,
-    ].join("\n\n");
-
-    const parts = [{ text: promptText }];
-    if (audioBase64) parts.push({ inlineData: { mimeType: audioMime, data: audioBase64 } });
-
-    const res = await callGemini({
-      contents: [{ role: "user", parts }],
-      jsonMode: true,
-      responseSchema: {
-        type: "OBJECT",
-        properties: {
-          transcript: { type: "STRING" },
-          passed: { type: "BOOLEAN" },
-          scorePct: { type: "INTEGER" },
-          feedback: { type: "STRING" },
-        },
-        required: ["transcript", "passed", "scorePct", "feedback"],
+    const res = await runPrompt(
+      "reaction.evaluate_uptake",
+      {
+        promptFr: item.prompt_fr,
+        registerCode: item.register,
+        modelRecast: item.attempt1.modelRecast,
+        inputInstruction: audioBase64
+          ? `De leerling sprak haar verbeterde zin opnieuw in via de bijgevoegde audio. Transcribeer letterlijk wat ze zei en controleer of ze nu een correcte, verstaanbare B1-versie van de verbeterde zin heeft uitgesproken (kleine eigen variatie die grammaticaal juist is, is prima).`
+          : `De leerling gaf deze verbeterde zin (tekst-fallback): "${typedText.trim()}". Controleer of de fouten nu opgelost zijn.`,
       },
-      maxOutputTokens: 600,
-      temperature: 0.15,
-    });
+      audioBase64 ? { audioBase64, audioMime } : {}
+    );
 
     item.uptakeTries = (item.uptakeTries || 0) + 1;
     const scorePct = Math.max(0, Math.min(100, Math.round(Number(res.scorePct ?? (res.passed ? 80 : 50)))));
@@ -5253,14 +5230,17 @@ async function generateGrammarAiSet(useTeacherCustomOnly = false) {
       ? `\nSpecifieke focus / instructie van de thuisleerkracht (BELANGRIJK, neem mee!): ${custom.focus}`
       : "";
 
-    const prompt = [
-      `Je bent een ervaren docent Frans (Vlaamse Examencommissie Frans 2, 2de graad doorstroomfinaliteit, niveau B1).`,
-      `Onderdeel: ${topic.naam} (${topic.pijlerTitel})\nRegel: ${topic.uitleg}\nVoorbeelden:\n${exLines}${weakBlock}${focusBlock}`,
-      `Maak precies ${count} gevarieerde, concrete B1-grammatica-oefeningen (type: ${typeObj.label}).\nInstructie oefentype: ${typeObj.promptSpec}`,
-      `Geef UITSLUITEND een JSON-array met exact ${count} objecten: [{"type":"invul|transformatie|foutenjacht|combineren|vertaling|productie","opdracht_nl":"heldere korte NL opdracht","context_fr":"Franse opgavezin (of lege string bij vertaling/productie)","hint":"optionele korte NL hint of lege string","doelregel":"korte tag van het geteste deelaspect"}]`,
-    ].join("\n\n");
-
-    const parsed = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1600, temperature: 0.6 });
+    const parsed = await runPrompt("grammar.generate", {
+      topicNaam: topic.naam,
+      pijlerTitel: topic.pijlerTitel,
+      uitleg: topic.uitleg,
+      exLines,
+      weakBlock,
+      focusBlock,
+      count,
+      typeLabel: typeObj.label,
+      typeSpec: typeObj.promptSpec,
+    });
     if (!Array.isArray(parsed) || !parsed.length) throw new Error("Geen geldige oefeningen ontvangen. Probeer opnieuw.");
 
     const questions = parsed.slice(0, count).map((q, idx) => ({
@@ -5325,15 +5305,12 @@ async function evaluateGrammarSession() {
       return `Vraag ${i + 1} [${q.type}]: ${q.opdracht_nl}${q.context_fr ? ` | Opgave: ${q.context_fr}` : ""}${ref}\nAntwoord leerling: "${s.answers[i].trim()}"`;
     }).join("\n\n");
 
-    const prompt = [
-      `Je bent een strenge, didactisch sterke docent Frans (Vlaamse Examencommissie B1).`,
-      `Grammatica-onderdeel: ${topic.naam} — ${topic.uitleg}`,
-      `Beoordeel deze ${targetIndices.length} leerlingantwoorden eerlijk en streng op het gevraagde grammaticapunt (let op vervoeging, accord, lidwoorden, accenten en zinsbouw; accepteer geldige alternatieve Franse formuleringen als ze grammaticaal 100% correct zijn).`,
+    const parsed = await runPrompt("grammar.evaluate", {
+      topicNaam: topic.naam,
+      uitleg: topic.uitleg,
+      count: targetIndices.length,
       qaLines,
-      `Geef UITSLUITEND een JSON-array met exact ${targetIndices.length} objecten in dezelfde volgorde: [{"vraagNr":1,"oordeel":"juist|bijna|fout","uitleg":"1-2 korte concrete NL zinnen","modeloplossing":"beste correcte Franse zin","fouttype":"korte NL tag (bv. accord met être, accent) of lege string bij juist"}]`,
-    ].join("\n\n");
-
-    const parsed = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1600, temperature: 0.15 });
+    });
     if (!Array.isArray(parsed) || !parsed.length) throw new Error("Kon evaluatie niet uitlezen. Probeer opnieuw.");
 
     const nextResults = s.results ? [...s.results] : s.questions.map(() => null);

@@ -1,0 +1,142 @@
+{
+  "generate_monologue": {
+    "temperature": 0.65,
+    "maxOutputTokens": 800,
+    "jsonMode": true,
+    "template": "Je bent examenmaker voor Vlaamse Examencommissie 'Frans 2' (2de graad, B1).\n\nMaak 1 realistische spreekopdracht (Monoloog thuisopdracht, 8%, ca. 2-3 minuten spreken).\n\nThema: {{wfTitel}} (sfeerwoorden: {{sampleWords}}). Doel: {{doelNaam}} ({{doelBeschrijving}}).\n\nGeef UITSLUITEND geldig JSON terug: {\"titel\":\"korte NL titel\",\"thema\":\"{{wfTitel}}\",\"doel\":\"{{doelNaam}}\",\"context\":\"heldere NL opdrachtomschrijving (2-3 zinnen)\",\"register\":\"neutraal/formeel (vous) of informeel (tu)\",\"richtduur\":\"2-3 minuten\",\"spreekpunten\":[\"punt 1\",\"punt 2\",\"punt 3\",\"punt 4\"]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "titel": { "type": "STRING" },
+        "thema": { "type": "STRING" },
+        "doel": { "type": "STRING" },
+        "context": { "type": "STRING" },
+        "register": { "type": "STRING" },
+        "richtduur": { "type": "STRING" },
+        "spreekpunten": { "type": "ARRAY", "items": { "type": "STRING" } }
+      },
+      "required": ["titel", "thema", "doel", "context", "register", "richtduur", "spreekpunten"]
+    }
+  },
+  "generate_dialogue": {
+    "temperature": 0.65,
+    "maxOutputTokens": 900,
+    "jsonMode": true,
+    "template": "Je bent examenmaker voor Vlaamse Examencommissie 'Frans 2' (2de graad, B1).\n\nMaak 1 realistische casus voor het Mondeling Gesprek (30%, 15 min voorbereiding + 10 min rollenspel met examinator).\n\nThema: {{wfTitel}} (sfeerwoorden: {{sampleWords}}). Doel: {{doelNaam}} ({{doelBeschrijving}}).\n\nGeef UITSLUITEND geldig JSON terug: {\"titel\":\"korte NL titel\",\"thema\":\"{{wfTitel}}\",\"doel\":\"{{doelNaam}}\",\"rol_leerling\":\"wie de leerling speelt (NL)\",\"rol_examinator\":\"wie de examinator speelt (NL)\",\"register\":\"neutraal/formeel (vous) of informeel (tu)\",\"context\":\"heldere NL situatie (2-3 zinnen)\",\"gesprekspunten\":[\"punt 1\",\"punt 2\",\"punt 3\",\"punt 4\"],\"openingszin_examinator\":\"korte, natuurlijke Franse openingszin waarmee de examinator het gesprek start\"}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "titel": { "type": "STRING" },
+        "thema": { "type": "STRING" },
+        "doel": { "type": "STRING" },
+        "rol_leerling": { "type": "STRING" },
+        "rol_examinator": { "type": "STRING" },
+        "register": { "type": "STRING" },
+        "context": { "type": "STRING" },
+        "gesprekspunten": { "type": "ARRAY", "items": { "type": "STRING" } },
+        "openingszin_examinator": { "type": "STRING" }
+      },
+      "required": ["titel", "thema", "doel", "rol_leerling", "rol_examinator", "register", "context", "gesprekspunten", "openingszin_examinator"]
+    }
+  },
+  "evaluate_monologue": {
+    "temperature": 0.15,
+    "maxOutputTokens": 1800,
+    "jsonMode": true,
+    "template": "Je bent een strenge, eerlijke examinator van de Vlaamse Examencommissie 'Frans 2' (2de graad, niveau B1).\n\nBeoordeel deze gesproken Franse Monoloog (thuisopdracht, 8%).\n\nOpdracht: {{titel}}\nContext: {{context}}\nRegister: {{register}} · Spreekpunten: {{spreekpunten}}\n\n{{inputInstruction}}\n\nCriteria (som maxima = 20; 10/20 = minimum om te slagen voor B1, geen troostpunten):\n{{critLines}}{{prevBlock}}\n\nGeef UITSLUITEND geldig JSON terug: {\"transcript\":\"letterlijke Franse transcriptie\",\"samenvatting\":\"2 korte NL zinnen\",\"uitspraakFeedback\":\"concrete NL feedback over Franse klanken, liaison, intonatie en tempo\",\"sterktes\":[\"...\"],\"criteria\":[{\"id\":\"taakvoltooiing\",\"naam\":\"Taakvoltooiing & inhoud\",\"score\":3,\"max\":4,\"feedback\":\"1 korte NL zin\"}],\"fouten\":[{\"citaat\":\"letterlijk uit transcript\",\"type\":\"uitspraak|grammatica|woordenschat|structuur|register\",\"uitleg\":\"korte NL uitleg\",\"tip\":\"concrete oefentip\"}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "transcript": { "type": "STRING" },
+        "samenvatting": { "type": "STRING" },
+        "uitspraakFeedback": { "type": "STRING" },
+        "sterktes": { "type": "ARRAY", "items": { "type": "STRING" } },
+        "criteria": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": { "type": "STRING" },
+              "naam": { "type": "STRING" },
+              "score": { "type": "INTEGER" },
+              "max": { "type": "INTEGER" },
+              "feedback": { "type": "STRING" }
+            },
+            "required": ["id", "naam", "score", "max", "feedback"]
+          }
+        },
+        "fouten": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "citaat": { "type": "STRING" },
+              "type": { "type": "STRING" },
+              "uitleg": { "type": "STRING" },
+              "tip": { "type": "STRING" }
+            },
+            "required": ["citaat", "type", "uitleg", "tip"]
+          }
+        }
+      },
+      "required": ["transcript", "samenvatting", "uitspraakFeedback", "sterktes", "criteria", "fouten"]
+    }
+  },
+  "dialogue_turn": {
+    "temperature": 0.5,
+    "maxOutputTokens": 800,
+    "jsonMode": true,
+    "template": "Je bent de Franstalige examinator tijdens een 10-minutengesprek voor Vlaamse Examencommissie 'Frans 2' (niveau B1).\n\nCasus: {{titel}} ({{context}})\nJouw rol: {{rolExaminator}} · Rol leerling: {{rolLeerling}} · Register: {{register}}\nGesprekspunten die aan bod moeten komen: {{gesprekspunten}}\n\nGesprek tot nu toe:\n{{recentHistory}}\n\n{{turnInstruction}}\n\nGeef UITSLUITEND geldig JSON terug: {\"leerlingTranscript\":\"letterlijke Franse tekst van leerling\",\"uitspraakNotitie\":\"korte NL notitie over uitspraak/vlotheid of lege string\",\"examinatorAntwoord\":\"jouw Franse antwoord als examinator\"}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "leerlingTranscript": { "type": "STRING" },
+        "uitspraakNotitie": { "type": "STRING" },
+        "examinatorAntwoord": { "type": "STRING" }
+      },
+      "required": ["leerlingTranscript", "uitspraakNotitie", "examinatorAntwoord"]
+    }
+  },
+  "evaluate_dialogue": {
+    "temperature": 0.15,
+    "maxOutputTokens": 1800,
+    "jsonMode": true,
+    "template": "Je bent een strenge, eerlijke examinator van de Vlaamse Examencommissie 'Frans 2' (2de graad, niveau B1).\n\nBeoordeel dit Mondeling Gesprek (30%) op basis van het volledige transcript en de uitspraaknotities.\n\nCasus: {{titel}} · Context: {{context}} · Register: {{register}}\nGesprekspunten: {{gesprekspunten}}\n\nVolledig gesprek:\n{{transcriptLines}}\n\nCriteria (som maxima = 20; 10/20 = minimum om te slagen voor B1, geen troostpunten; let bij gesprek extra op interactie, spontaan reageren, register en uitspraak):\n{{critLines}}\n\nGeef UITSLUITEND geldig JSON terug: {\"samenvatting\":\"2 korte NL zinnen\",\"uitspraakFeedback\":\"concrete NL feedback over uitspraak, vlotheid en interactie\",\"sterktes\":[\"...\"],\"criteria\":[{\"id\":\"taakvoltooiing\",\"naam\":\"Taakvoltooiing & inhoud\",\"score\":3,\"max\":4,\"feedback\":\"1 korte NL zin\"}],\"fouten\":[{\"citaat\":\"letterlijk uit leerlingbeurt\",\"type\":\"uitspraak|grammatica|woordenschat|interactie|register\",\"uitleg\":\"korte NL uitleg\",\"tip\":\"concrete verbeteringstip\"}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "samenvatting": { "type": "STRING" },
+        "uitspraakFeedback": { "type": "STRING" },
+        "sterktes": { "type": "ARRAY", "items": { "type": "STRING" } },
+        "criteria": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": { "type": "STRING" },
+              "naam": { "type": "STRING" },
+              "score": { "type": "INTEGER" },
+              "max": { "type": "INTEGER" },
+              "feedback": { "type": "STRING" }
+            },
+            "required": ["id", "naam", "score", "max", "feedback"]
+          }
+        },
+        "fouten": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "citaat": { "type": "STRING" },
+              "type": { "type": "STRING" },
+              "uitleg": { "type": "STRING" },
+              "tip": { "type": "STRING" }
+            },
+            "required": ["citaat", "type", "uitleg", "tip"]
+          }
+        }
+      },
+      "required": ["samenvatting", "uitspraakFeedback", "sterktes", "criteria", "fouten"]
+    }
+  }
+}

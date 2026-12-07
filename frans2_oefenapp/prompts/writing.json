@@ -1,0 +1,105 @@
+{
+  "generate_exam": {
+    "temperature": 0.55,
+    "maxOutputTokens": 1500,
+    "jsonMode": true,
+    "template": "Je bent examenmaker voor de Vlaamse Examencommissie 'Frans 2' (2de graad doorstroomfinaliteit, niveau B1).\n\nGenereer een realistisch digitaal examen met EXACT 2 opdrachten (totaal 90 min):\n\nOpdracht 1 (type \"schrijven\", 29%): thema \"{{wf1Titel}}\" (sfeerwoorden: {{words1}}), doel \"{{d1Naam}}\" ({{d1Beschrijving}}). Geen inkomende brontekst nodig (brontekst: \"\").\n\nOpdracht 2 (type \"interactie\", 29%): thema \"{{wf2Titel}}\" (sfeerwoorden: {{words2}}), doel \"{{d2Naam}}\" ({{d2Beschrijving}}). Voeg een realistisch kort inkomend Frans bericht/e-mail/forumbericht (50-90 woorden) toe in \"brontekst\" waarop de leerling moet antwoorden.\n\nGeef UITSLUITEND geldig JSON terug: {\"opdrachten\":[{\"type\":\"schrijven|interactie\",\"titel\":\"korte NL titel\",\"thema\":\"...\",\"doel\":\"...\",\"context\":\"heldere NL opdrachtomschrijving (2-3 zinnen)\",\"brontekst\":\"Frans inkomend bericht of lege string\",\"ontvanger\":\"bv. gemeente / vriend(in)\",\"register\":\"neutraal/formeel (vous) of informeel (tu)\",\"vereisten\":[\"inhoudspunt 1\",\"inhoudspunt 2\",\"inhoudspunt 3\",\"inhoudspunt 4\"],\"richtwoorden\":\"120-160\"}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "opdrachten": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "type": { "type": "STRING" },
+              "titel": { "type": "STRING" },
+              "thema": { "type": "STRING" },
+              "doel": { "type": "STRING" },
+              "context": { "type": "STRING" },
+              "brontekst": { "type": "STRING" },
+              "ontvanger": { "type": "STRING" },
+              "register": { "type": "STRING" },
+              "vereisten": { "type": "ARRAY", "items": { "type": "STRING" } },
+              "richtwoorden": { "type": "STRING" }
+            },
+            "required": ["type", "titel", "thema", "doel", "context", "brontekst", "ontvanger", "register", "vereisten", "richtwoorden"]
+          }
+        }
+      },
+      "required": ["opdrachten"]
+    }
+  },
+  "generate_single": {
+    "temperature": 0.55,
+    "maxOutputTokens": 1300,
+    "jsonMode": true,
+    "template": "Je bent examenmaker voor de Vlaamse Examencommissie 'Frans 2' (2de graad doorstroomfinaliteit, niveau B1).\n\nMaak EXACT 1 realistische {{modeLabel}} voor 45 minuten.\n\nThema: {{wfTitelNl}} ({{wfTitelFr}}) · inspiratiewoorden: {{sampleWords}}.\n\nCommunicatief doel: {{doelNaam}} — {{doelBeschrijving}}. Typische tekstsoorten: {{tekstsoorten}}.\n\n{{bronInstructie}}\n\nGeef UITSLUITEND geldig JSON terug: {\"opdrachten\":[{\"type\":\"{{mode}}\",\"titel\":\"korte NL titel\",\"thema\":\"{{wfTitelNl}}\",\"doel\":\"{{doelNaam}}\",\"context\":\"heldere NL opdrachtomschrijving (2-3 zinnen)\",\"brontekst\":\"...\",\"ontvanger\":\"...\",\"register\":\"neutraal/formeel (vous) of informeel (tu)\",\"vereisten\":[\"punt 1\",\"punt 2\",\"punt 3\",\"punt 4\"],\"richtwoorden\":\"120-160\"}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "opdrachten": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "type": { "type": "STRING" },
+              "titel": { "type": "STRING" },
+              "thema": { "type": "STRING" },
+              "doel": { "type": "STRING" },
+              "context": { "type": "STRING" },
+              "brontekst": { "type": "STRING" },
+              "ontvanger": { "type": "STRING" },
+              "register": { "type": "STRING" },
+              "vereisten": { "type": "ARRAY", "items": { "type": "STRING" } },
+              "richtwoorden": { "type": "STRING" }
+            },
+            "required": ["type", "titel", "thema", "doel", "context", "brontekst", "ontvanger", "register", "vereisten", "richtwoorden"]
+          }
+        }
+      },
+      "required": ["opdrachten"]
+    }
+  },
+  "evaluate": {
+    "temperature": 0.15,
+    "maxOutputTokens": 1800,
+    "jsonMode": true,
+    "template": "Je bent een strenge, eerlijke examinator van de Vlaamse Examencommissie 'Frans 2' (2de graad doorstroomfinaliteit, niveau B1).\n\nOpdracht ({{taskType}}): {{taskTitel}}\nContext: {{taskContext}}{{bronBlock}}\nRegister: {{taskRegister}} · Richtlengte: {{taskRichtwoorden}} woorden\nVereisten: {{vereisten}}\n\nTekst van de leerling ({{wordCount}} woorden):\n\"\"\"\n{{studentText}}\n\"\"\"\n\nBeoordelingscriteria (geef alle 7 in het Nederlands):\n{{criteriaLines}}\n\nSTRENGE EXAMENCOMMISSIE-NORM (niveau B1, geen troostpunten; 10/20 = minimum om te slagen voor B1):\n- Gebruik exact de opgegeven maxima (som = 20) en enkel gehele getallen van 0 t.e.m. max.\n- taakvoltooiing (/4): straf duidelijk af bij te weinig woorden (<110), ontbrekende vereisten of ontwijkende antwoorden (\"je sais pas\").\n- grammatica (/4): max 1/4 bij herhaalde basisfouten (foute vervoegingen zoals 'je boit'/'je prefer', verkeerd woordgeslacht zoals 'la cocktail', stelselmatig weglaten van 'ne' in standaardtaal, of enkel A1/A2-zinnen).\n- spelling_uitspraak (/2): 2/2 enkel bij max 1-2 lichte foutjes; 1/2 bij meerdere fouten maar verzorgde tekst; 0/2 bij veelvuldige fouten tegen accenten, apostroffen ('cest','jaime','lalcohol'), hoofdletters of basisspelling ('rum','crevete','bizzare').\n- register (/2): 0/2 als het register botst met de ontvanger (bv. 'Monsieur le Directeur' op een informeel forum, of 'tu' tegen een onbekende ambtenaar).\n- layout (/2): 0-1/2 als aanspreking, alinea's of afsluitende groet ontbreken of niet passen bij de tekstsoort.\n- Citaten in \"fouten\" MOETEN letterlijk gekopieerd zijn uit de tekst van de leerling (verzin geen woorden).{{prevBlock}}\n\nBelangrijk: herschrijf NIET de volledige tekst; geef maximaal 3 tot 5 concrete, belangrijkste fouten/verbeterpunten zodat de leerling ze zelf kan verbeteren.\n\nGeef UITSLUITEND geldig JSON terug: {\"samenvatting\":\"2 korte NL zinnen\",\"sterktes\":[\"...\"],\"criteria\":[{\"id\":\"taakvoltooiing\",\"naam\":\"Taakvoltooiing\",\"score\":2,\"max\":4,\"feedback\":\"1 korte concrete NL zin\"}],\"fouten\":[{\"citaat\":\"EXACT stukje uit leerlingtekst\",\"type\":\"grammatica|spelling|woordenschat|register|structuur\",\"uitleg\":\"korte NL uitleg waarom fout\",\"tip\":\"richtinggevende hint om zelf te verbeteren\"}]}",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "samenvatting": { "type": "STRING" },
+        "sterktes": { "type": "ARRAY", "items": { "type": "STRING" } },
+        "criteria": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": { "type": "STRING" },
+              "naam": { "type": "STRING" },
+              "score": { "type": "INTEGER" },
+              "max": { "type": "INTEGER" },
+              "feedback": { "type": "STRING" }
+            },
+            "required": ["id", "naam", "score", "max", "feedback"]
+          }
+        },
+        "fouten": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "citaat": { "type": "STRING" },
+              "type": { "type": "STRING" },
+              "uitleg": { "type": "STRING" },
+              "tip": { "type": "STRING" }
+            },
+            "required": ["citaat", "type", "uitleg", "tip"]
+          }
+        }
+      },
+      "required": ["samenvatting", "sterktes", "criteria", "fouten"]
+    }
+  }
+}
