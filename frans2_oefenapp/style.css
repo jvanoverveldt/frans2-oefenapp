@@ -2432,3 +2432,37 @@ body {
   border-top: none;
   padding-top: 0;
 }
+
+.rd-rule-banner {
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.92rem;
+}
+
+.rd-set-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.rd-set-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 0.95rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.rd-import-preview-card {
+  border: 1px solid var(--accent);
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}

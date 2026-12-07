@@ -46,8 +46,16 @@ const App = {
     mode: "reactiedrill", // "reactiedrill" | "monoloog" | "gesprek_oefen" | "gesprek_examen"
     wfId: "wf20",
     doelId: "vertellen",
+    rdSource: "__free", // "__free" | template/custom set id
+    rdUsage: "exact", // "exact" | "template"
     rdRegister: "mix", // "mix" | "tu" | "vous"
-    rdCount: 5,
+    rdCount: "5", // "5" | "8" | "10" | "all"
+    rdManagerOpen: false,
+    rdImporting: false,
+    rdImportRaw: "",
+    rdImportLabel: "",
+    rdImportPreview: null, // [{ naam, instructie_nl, register, items, selected }]
+    rdManualOpen: false,
     loading: false,
     busy: false,
     helperOpen: false,
@@ -67,6 +75,7 @@ const App = {
     dialogue: null,
     openArchiveId: null,
   },
+  builtinReactionSets: [],
   grammar: {
     view: "overview", // "overview" | "practice"
     pillar: "__all",
@@ -90,6 +99,7 @@ function defaultProgress() {
     woordvelden: {},
     grammatica: {},
     customGrammar: {},
+    customReactionSets: [],
     grammaticaArchief: [],
     evaluaties: [],
     zwakkePunten: [],
@@ -106,6 +116,7 @@ function normalizeProgress(raw) {
     woordvelden: raw.woordvelden && typeof raw.woordvelden === "object" ? raw.woordvelden : {},
     grammatica: raw.grammatica && typeof raw.grammatica === "object" ? raw.grammatica : {},
     customGrammar: raw.customGrammar && typeof raw.customGrammar === "object" ? raw.customGrammar : {},
+    customReactionSets: Array.isArray(raw.customReactionSets) ? raw.customReactionSets : [],
     grammaticaArchief: Array.isArray(raw.grammaticaArchief) ? raw.grammaticaArchief : [],
     evaluaties: Array.isArray(raw.evaluaties) ? raw.evaluaties : [],
     zwakkePunten: Array.isArray(raw.zwakkePunten) ? raw.zwakkePunten : [],
@@ -133,9 +144,20 @@ function showBanner(msg, isError = false) {
 }
 
 async function loadInitialData() {
-  const currResp = await fetch("./curriculum.json");
+  const [currResp, tplResp] = await Promise.all([
+    fetch("./curriculum.json"),
+    fetch("./reaction_templates.json").catch(() => null),
+  ]);
   if (!currResp.ok) throw new Error("Kan curriculum.json niet laden.");
   App.curriculum = await currResp.json();
+  if (tplResp && tplResp.ok) {
+    try {
+      const parsed = await tplResp.json();
+      App.builtinReactionSets = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      App.builtinReactionSets = [];
+    }
+  }
 
   try {
     const [progResp, cfgResp] = await Promise.all([
@@ -2874,6 +2896,39 @@ async function handleAudioFileUpload(file, mode) {
   }
 }
 
+function getAllReactionSets() {
+  const custom = (App.progress?.customReactionSets || []).map((s) => ({ ...s, builtin: false }));
+  const builtin = (App.builtinReactionSets || []).map((s) => ({ ...s, builtin: true }));
+  return [...custom, ...builtin];
+}
+
+function getSelectedReactionSet() {
+  if (!App.speak.rdSource || App.speak.rdSource === "__free") return null;
+  return getAllReactionSets().find((s) => s.id === App.speak.rdSource) || null;
+}
+
+function populateReactionSourceSelect() {
+  const sel = document.getElementById("speak-rd-source-select");
+  if (!sel) return;
+  const custom = App.progress?.customReactionSets || [];
+  const builtin = App.builtinReactionSets || [];
+  let html = `<option value="__free">Vrije B1-reactiedrill (AI)</option>`;
+  if (custom.length) {
+    html += `<optgroup label="📚 Mijn eigen voorbeeldreeksen">${custom
+      .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.naam)} (${(s.items || []).length})</option>`)
+      .join("")}</optgroup>`;
+  }
+  if (builtin.length) {
+    html += `<optgroup label="🏠 Ingebouwde voorbeeldsets (Habiter)">${builtin
+      .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.naam)} (${(s.items || []).length})</option>`)
+      .join("")}</optgroup>`;
+  }
+  sel.innerHTML = html;
+  const valid = App.speak.rdSource === "__free" || getAllReactionSets().some((s) => s.id === App.speak.rdSource);
+  if (!valid) App.speak.rdSource = "__free";
+  sel.value = App.speak.rdSource;
+}
+
 function initSpeakingModule() {
   const wfSel = document.getElementById("speak-wf-select");
   wfSel.innerHTML =
@@ -2898,7 +2953,10 @@ function initSpeakingModule() {
   if (regSel) regSel.value = App.speak.rdRegister;
   const cntSel = document.getElementById("speak-drill-count");
   if (cntSel) cntSel.value = String(App.speak.rdCount);
+  const useSel = document.getElementById("speak-rd-usage-select");
+  if (useSel) useSel.value = App.speak.rdUsage;
 
+  populateReactionSourceSelect();
   renderSpeakingModeBar();
 }
 
@@ -2909,6 +2967,11 @@ function renderSpeakingModeBar() {
   ).join("");
   const isStrictExam = App.speak.mode === "gesprek_examen";
   const isReaction = App.speak.mode === "reactiedrill";
+  const selectedSet = isReaction ? getSelectedReactionSet() : null;
+  const isExactSet = Boolean(selectedSet && App.speak.rdUsage === "exact");
+  const isTemplateSet = Boolean(selectedSet && App.speak.rdUsage === "template");
+
+  populateReactionSourceSelect();
 
   const wfSel = document.getElementById("speak-wf-select");
   const doelSel = document.getElementById("speak-doel-select");
@@ -2927,22 +2990,43 @@ function renderSpeakingModeBar() {
     }
   }
 
-  document.querySelectorAll("#speak-setup-row .drill-field").forEach((f) => {
-    if (f.id === "speak-register-field" || f.id === "speak-count-field") {
-      f.classList.toggle("hidden", !isReaction);
-    } else {
-      f.classList.toggle("hidden", isStrictExam);
+  const cntSel = document.getElementById("speak-drill-count");
+  if (cntSel) {
+    const allOpt = [...cntSel.options].find((o) => o.value === "all");
+    if (allOpt) allOpt.hidden = !isExactSet;
+    if (!isExactSet && App.speak.rdCount === "all") {
+      App.speak.rdCount = "5";
+      cntSel.value = "5";
     }
-  });
-  document.getElementById("btn-speak-random").classList.toggle("hidden", isStrictExam);
+  }
+
+  document.getElementById("speak-rd-source-field")?.classList.toggle("hidden", !isReaction);
+  document.getElementById("speak-rd-usage-field")?.classList.toggle("hidden", !selectedSet);
+  document.getElementById("speak-wf-field")?.classList.toggle("hidden", isStrictExam || isExactSet);
+  document.getElementById("speak-doel-field")?.classList.toggle("hidden", isStrictExam || isExactSet || isTemplateSet);
+  document.getElementById("speak-register-field")?.classList.toggle("hidden", !isReaction || isExactSet);
+  document.getElementById("speak-count-field")?.classList.toggle("hidden", !isReaction);
+  document.getElementById("btn-rd-manage")?.classList.toggle("hidden", !isReaction);
+  document.getElementById("btn-speak-random").classList.toggle("hidden", isStrictExam || isExactSet);
+
+  const manageBtn = document.getElementById("btn-rd-manage");
+  if (manageBtn) {
+    manageBtn.classList.toggle("btn-primary", App.speak.rdManagerOpen);
+    manageBtn.classList.toggle("btn-secondary", !App.speak.rdManagerOpen);
+  }
+
   document.getElementById("btn-speak-generate").textContent =
-    isReaction
-      ? "✨ Start reactiedrill"
-      : App.speak.mode === "monoloog"
-        ? "✨ Genereer spreekopdracht (Monoloog)"
-        : isStrictExam
-          ? "✨ Start strikt examengesprek"
-          : "✨ Genereer gesprekscasus";
+    isExactSet
+      ? "▶ Start vaste reeks"
+      : isTemplateSet
+        ? "✨ Genereer varianten"
+        : isReaction
+          ? "✨ Start reactiedrill"
+          : App.speak.mode === "monoloog"
+            ? "✨ Genereer spreekopdracht (Monoloog)"
+            : isStrictExam
+              ? "✨ Start strikt examengesprek"
+              : "✨ Genereer gesprekscasus";
 }
 
 function pickRandomSpeakingPair() {
@@ -3612,9 +3696,250 @@ function renderDialogueWorkspace(ws) {
   `;
 }
 
-/* ---------- Reactiedrill (1 zin · audio-first + verplichte herhaalstap) ---------- */
+/* ---------- Reactiedrill (1 zin · audio-first + eigen voorbeelden/patronen + verplichte herhaalstap) ---------- */
+
+function chunkTeacherText(raw, maxLen = 3400) {
+  const lines = String(raw || "").split(/\r?\n/);
+  const chunks = [];
+  let buf = "";
+  for (const line of lines) {
+    if (buf.length + line.length + 1 > maxLen && buf.trim()) {
+      chunks.push(buf.trim());
+      buf = line;
+    } else {
+      buf = buf ? `${buf}\n${line}` : line;
+    }
+  }
+  if (buf.trim()) chunks.push(buf.trim());
+  return chunks;
+}
+
+async function importReactionSetsFromText() {
+  if (!canUseAi()) {
+    showSpeakError("Stel eerst je Gemini API-key in via Instellingen om ruwe tekst automatisch op te splitsen (of gebruik 'Manueel toevoegen' zonder AI).");
+    return;
+  }
+  const rawEl = document.getElementById("rd-import-raw");
+  const labelEl = document.getElementById("rd-import-label");
+  const raw = (rawEl ? rawEl.value : App.speak.rdImportRaw || "").trim();
+  const label = (labelEl ? labelEl.value : App.speak.rdImportLabel || "").trim();
+  App.speak.rdImportRaw = raw;
+  App.speak.rdImportLabel = label;
+
+  if (raw.length < 20) {
+    showSpeakError("Plak eerst een stuk voorbeeldtekst met minstens een paar vragen en antwoorden.");
+    return;
+  }
+
+  showSpeakError("");
+  App.speak.rdImporting = true;
+  App.speak.rdImportPreview = null;
+  renderSpeakingModule();
+
+  try {
+    const chunks = chunkTeacherText(raw, 3400);
+    const mergedByKey = new Map();
+
+    for (let ci = 0; ci < chunks.length; ci++) {
+      const prompt = [
+        `Je bent leerkrachtondersteuner Frans 2 (Vlaamse Examencommissie, B1).`,
+        `Zet onderstaande ruwe voorbeeldtekst met mondelinge oefeningen om naar nette, aparte oefenreeksen per grammatica-/spreekpatroon (bv. ne...pas, specifieke ontkenningen, 'Mais je l'ai déjà...', voornaamwoord y, modale werkwoorden, COD, dubbele voornaamwoorden l'y/les y, enz.).`,
+        label ? `Overkoepelend thema/label van de leerkracht: "${label}". Gebruik dit als voorvoegsel in elke reeksnaam (bv. "${label} — ...").` : `Geef elke reeks een duidelijke korte titel (bv. "Thema — Patroon").`,
+        `Regels:\n- Splits verschillende oefenpatronen in aparte reeksen.\n- Behoud alle bruikbare vraag→antwoord of zin→herformulering paren uit de tekst.\n- Verbeter overduidelijke kleine Franse typfouten (bv. "nous ne allons pas" -> "nous n'allons pas").\n- Zet elke 'instructie_nl' in 1 duidelijke NL-zin voor de leerling.\n- Zet bij elk item een korte 'context_nl' (1 korte tip/instructie voor dat specifieke item) en 'register' ("tu" of "vous").`,
+        `Ruwe tekst (deel ${ci + 1}/${chunks.length}):\n"""\n${chunks[ci]}\n"""`,
+        `Geef UITSLUITEND geldig JSON terug: {"reeksen":[{"naam":"...","instructie_nl":"...","register":"mix of tu of vous","items":[{"prompt_fr":"...","model_fr":"...","context_nl":"...","register":"tu of vous"}]}]}`,
+      ].join("\n\n");
+
+      const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 4000, temperature: 0.15 });
+      const list = Array.isArray(res?.reeksen) ? res.reeksen : [];
+      for (const s of list) {
+        const cleanItems = (Array.isArray(s.items) ? s.items : [])
+          .map((it) => ({
+            prompt_fr: String(it.prompt_fr || "").trim(),
+            model_fr: String(it.model_fr || "").trim(),
+            context_nl: String(it.context_nl || s.instructie_nl || "Reageer volgens het patroon.").trim(),
+            register: String(it.register || "").toLowerCase().includes("vous") ? "vous" : "tu",
+          }))
+          .filter((it) => it.prompt_fr && it.model_fr);
+        if (!cleanItems.length) continue;
+
+        const naam = String(s.naam || `${label || "Eigen reeks"} — Patroon`).trim();
+        const key = naam.toLowerCase();
+        if (mergedByKey.has(key)) {
+          mergedByKey.get(key).items.push(...cleanItems);
+        } else {
+          mergedByKey.set(key, {
+            naam,
+            instructie_nl: String(s.instructie_nl || "Reageer vlot in 1 zin volgens het gevraagde patroon.").trim(),
+            register: ["tu", "vous", "mix"].includes(String(s.register || "").toLowerCase())
+              ? String(s.register).toLowerCase()
+              : "mix",
+            items: cleanItems,
+            selected: true,
+          });
+        }
+      }
+    }
+
+    const detected = [...mergedByKey.values()];
+    if (!detected.length) {
+      throw new Error("Geen duidelijke oefenparen herkend in de tekst. Controleer of er zowel vragen/zinnen als voorbeeldantwoorden in staan.");
+    }
+    App.speak.rdImportPreview = detected;
+  } catch (err) {
+    showSpeakError(err.message);
+  } finally {
+    App.speak.rdImporting = false;
+    renderSpeakingModule();
+  }
+}
+
+function saveImportedReactionSets() {
+  const preview = App.speak.rdImportPreview;
+  if (!Array.isArray(preview) || !preview.length) return;
+  const chosen = preview.filter((s) => s.selected && s.items?.length);
+  if (!chosen.length) {
+    showSpeakError("Vink minstens 1 reeks aan om op te slaan.");
+    return;
+  }
+  const now = Date.now();
+  const saved = chosen.map((s, idx) => ({
+    id: `cust_rd_${now}_${idx}`,
+    naam: s.naam.trim() || `Eigen reeks ${idx + 1}`,
+    categorie: "Eigen voorbeeldset",
+    instructie_nl: s.instructie_nl.trim() || "Reageer vlot in 1 Franse zin volgens het patroon.",
+    register: s.register || "mix",
+    builtin: false,
+    items: s.items,
+  }));
+
+  App.progress.customReactionSets = [...saved, ...(App.progress.customReactionSets || [])];
+  App.speak.rdImportPreview = null;
+  App.speak.rdImportRaw = "";
+  App.speak.rdImportLabel = "";
+  App.speak.rdSource = saved[0].id;
+  App.speak.rdUsage = "exact";
+  scheduleSaveProgress();
+  populateReactionSourceSelect();
+  renderSpeakingModule();
+}
+
+function saveManualReactionSet() {
+  const titleEl = document.getElementById("rd-manual-title");
+  const instrEl = document.getElementById("rd-manual-instr");
+  const linesEl = document.getElementById("rd-manual-lines");
+  const naam = (titleEl?.value || "").trim();
+  const instructie_nl = (instrEl?.value || "").trim() || "Reageer vlot in 1 Franse zin volgens het voorbeeld.";
+  const rawLines = (linesEl?.value || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+  if (!naam) {
+    showSpeakError("Geef eerst een titel op voor je oefenreeks.");
+    return;
+  }
+  const items = [];
+  for (const line of rawLines) {
+    const parts = line.split(/\s*(?:\|\||=>|->|\t)\s*/);
+    if (parts.length >= 2 && parts[0].trim() && parts[1].trim()) {
+      const prompt_fr = parts[0].trim();
+      const model_fr = parts[1].trim();
+      const isVous = /\b(vous|votre|vos)\b/i.test(prompt_fr);
+      items.push({
+        prompt_fr,
+        model_fr,
+        context_nl: instructie_nl,
+        register: isVous ? "vous" : "tu",
+      });
+    }
+  }
+  if (!items.length) {
+    showSpeakError("Zet per regel één oefening in de vorm: Franse vraag || Modelantwoord (of met ->).");
+    return;
+  }
+
+  const newSet = {
+    id: `cust_rd_${Date.now()}`,
+    naam,
+    categorie: "Eigen voorbeeldset",
+    instructie_nl,
+    register: "mix",
+    builtin: false,
+    items,
+  };
+  App.progress.customReactionSets = [newSet, ...(App.progress.customReactionSets || [])];
+  App.speak.rdSource = newSet.id;
+  App.speak.rdUsage = "exact";
+  App.speak.rdManualOpen = false;
+  showSpeakError("");
+  scheduleSaveProgress();
+  populateReactionSourceSelect();
+  renderSpeakingModule();
+}
+
+function deleteCustomReactionSet(setId) {
+  if (!confirm("Deze eigen voorbeeldreeks verwijderen?")) return;
+  App.progress.customReactionSets = (App.progress.customReactionSets || []).filter((s) => s.id !== setId);
+  if (App.speak.rdSource === setId) App.speak.rdSource = "__free";
+  scheduleSaveProgress();
+  populateReactionSourceSelect();
+  renderSpeakingModule();
+}
+
+function startExactReactionSet(setObj) {
+  stopSpeakTimer();
+  stopAudioRecording();
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  showSpeakError("");
+
+  const pool = shuffleArray(setObj.items || []);
+  if (!pool.length) {
+    showSpeakError("Deze reeks bevat geen oefenzinnen.");
+    return;
+  }
+  const desired = App.speak.rdCount === "all" ? pool.length : Math.min(pool.length, Number(App.speak.rdCount) || 5);
+  const picked = pool.slice(0, desired);
+
+  const items = picked.map((q) => ({
+    prompt_fr: String(q.prompt_fr || "").trim(),
+    expected_fr: String(q.model_fr || "").trim(),
+    pattern_rule: setObj.instructie_nl || "",
+    context_nl: String(q.context_nl || setObj.instructie_nl || "Reageer vlot in 1 Franse zin.").trim(),
+    doel_nl: setObj.naam,
+    register: String(q.register || "").toLowerCase().includes("vous") ? "vous" : "tu",
+    starters: [],
+    textRevealed: false,
+    startersOpen: false,
+    attempt1: null,
+    attempt2: null,
+    uptakeTries: 0,
+    completed: false,
+  }));
+
+  App.speak.rdManagerOpen = false;
+  App.speak.reaction = {
+    id: `rd_${Date.now()}`,
+    wfLabel: setObj.naam,
+    doelLabel: "Exacte voorbeeldreeks",
+    patternRule: setObj.instructie_nl || "",
+    sourceMode: "exact",
+    registerPref: setObj.register || "mix",
+    count: items.length,
+    items,
+    idx: 0,
+    finished: false,
+    saved: false,
+  };
+
+  renderSpeakingModule();
+  if (App.speak.ttsEnabled) speakExaminer(items[0].prompt_fr);
+}
 
 async function generateReactionDrill() {
+  const selectedSet = getSelectedReactionSet();
+  if (selectedSet && App.speak.rdUsage === "exact") {
+    startExactReactionSet(selectedSet);
+    return;
+  }
+
   if (!canUseAi()) {
     showSpeakError("Stel eerst je Gemini API-key in via Instellingen.");
     return;
@@ -3623,13 +3948,15 @@ async function generateReactionDrill() {
   stopAudioRecording();
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   showSpeakError("");
+  App.speak.rdManagerOpen = false;
   App.speak.loading = true;
   renderSpeakingModule();
 
   try {
     const wfs = App.curriculum.woordvelden;
     const doelen = App.curriculum.communicatieve_doelen;
-    const count = Number(App.speak.rdCount) === 8 ? 8 : 5;
+    const rawCount = Number(App.speak.rdCount);
+    const count = rawCount === 10 ? 10 : rawCount === 8 ? 8 : 5;
     const reg = App.speak.rdRegister || "mix";
 
     let themaSpec = "";
@@ -3640,44 +3967,68 @@ async function generateReactionDrill() {
     } else {
       const wf = wfs.find((w) => w.id === App.speak.wfId) || wfs[0];
       wfLabel = wf.titel_nl;
-      const sample = shuffleArray(wf.woorden).slice(0, 8).map((w) => w.fr).join(", ");
-      themaSpec = `Thema: ${wf.titel_nl} (${wf.titel_fr}). Voorbeeldwoorden: ${sample}.`;
-    }
-
-    let doelSpec = "";
-    let doelLabel = "Mix van doelen";
-    if (App.speak.doelId === "__mix") {
-      doelSpec = `Varieer over de communicatieve doelen: ${doelen.map((d) => d.naam).join(", ")}.`;
-    } else {
-      const doel = doelen.find((d) => d.id === App.speak.doelId) || doelen[0];
-      doelLabel = doel.naam;
-      doelSpec = `Communicatief doel: ${doel.naam}.`;
+      const sample = shuffleArray(wf.woorden).slice(0, 10).map((w) => w.fr).join(", ");
+      themaSpec = `Thema: ${wf.titel_nl} (${wf.titel_fr}). Gebruik actief woordenschat uit dit thema, bv.: ${sample}.`;
     }
 
     const regSpec =
       reg === "tu"
-        ? `Gebruik uitsluitend het informele register ("tu", bv. vriend, klasgenoot, familielid).`
+        ? `Gebruik uitsluitend het informele register ("tu").`
         : reg === "vous"
-          ? `Gebruik uitsluitend het formele register ("vous", bv. verkoper, leerkracht, ober, arts, onbekende).`
+          ? `Gebruik uitsluitend het formele register ("vous").`
           : `Wissel duidelijk af tussen informeel ("tu") en formeel ("vous") register.`;
 
-    const prompt = [
-      `Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).`,
-      `Maak exact ${count} korte, realistische gespreksreactie-prikkels (adjacency pairs) waarop de leerling spontaan met 1 volledige Franse zin moet reageren.`,
-      themaSpec,
-      doelSpec,
-      regSpec,
-      `Regels: elke 'prompt_fr' is 1-2 korte natuurlijke Franse zinnen van de gesprekspartner (geen lange uitleg). 'context_nl' beschrijft in 1 korte NL-zin wie spreekt en wat de leerling kort moet doen (bv. beleefd weigeren + reden, mening geven + waarom, kort navragen, alternatief voorstellen). Geef bij elke vraag 2 korte, realistische B1-reactiestarters in het juiste register.`,
-      `Geef UITSLUITEND geldig JSON terug: {"vragen":[{"prompt_fr":"...","context_nl":"...","doel_nl":"kort label (2-4 woorden)","register":"tu of vous","starters":["starter 1...","starter 2..."]}]}`,
-    ].join("\n\n");
+    let prompt = "";
+    let doelLabel = "Mix van doelen";
+    let patternRule = "";
 
-    const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1200, temperature: 0.6 });
+    if (selectedSet && App.speak.rdUsage === "template") {
+      doelLabel = `${selectedSet.naam} (variant)`;
+      patternRule = selectedSet.instructie_nl || "";
+      const samplePairs = shuffleArray(selectedSet.items || [])
+        .slice(0, 5)
+        .map((it, i) => `${i + 1}. Prikkel: "${it.prompt_fr}" -> Doelantwoord: "${it.model_fr}"`)
+        .join("\n");
+
+      prompt = [
+        `Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).`,
+        `Maak exact ${count} GLOEDNIEUWE mondelinge reactie-oefeningen die EXACT hetzelfde grammatica-/spreekpatroon drillen als het sjabloon hieronder, maar toegepast op het nieuwe thema.`,
+        `Sjabloon: ${selectedSet.naam}\nDoelinstructie voor de leerling: ${selectedSet.instructie_nl}\nVoorbeeldparen uit het sjabloon:\n${samplePairs}`,
+        themaSpec,
+        regSpec,
+        `Regels:\n- Kopieer de oude voorbeeldzinnen NIET letterlijk; maak nieuwe, natuurlijke B1-zinnen met het gekozen thema.\n- Elke 'prompt_fr' lokt exact het doelpatroon uit.\n- Geef bij elke vraag het exacte foutloze 'expected_fr' (modelantwoord) én een korte 'context_nl' (1 korte tip voor dit item, zonder het antwoord te verklappen).`,
+        `Geef UITSLUITEND geldig JSON terug: {"vragen":[{"prompt_fr":"...","expected_fr":"...","context_nl":"...","doel_nl":"kort label (2-4 woorden)","register":"tu of vous","starters":["optionele korte aanzet..."]}]}`,
+      ].join("\n\n");
+    } else {
+      let doelSpec = "";
+      if (App.speak.doelId === "__mix") {
+        doelSpec = `Varieer over de communicatieve doelen: ${doelen.map((d) => d.naam).join(", ")}.`;
+      } else {
+        const doel = doelen.find((d) => d.id === App.speak.doelId) || doelen[0];
+        doelLabel = doel.naam;
+        doelSpec = `Communicatief doel: ${doel.naam}.`;
+      }
+
+      prompt = [
+        `Je bent examencoach Frans 2 (Vlaamse Examencommissie, niveau B1).`,
+        `Maak exact ${count} korte, realistische gespreksreactie-prikkels (adjacency pairs) waarop de leerling spontaan met 1 volledige Franse zin moet reageren.`,
+        themaSpec,
+        doelSpec,
+        regSpec,
+        `Regels: elke 'prompt_fr' is 1-2 korte natuurlijke Franse zinnen van de gesprekspartner (geen lange uitleg). 'context_nl' beschrijft in 1 korte NL-zin wie spreekt en wat de leerling kort moet doen (bv. beleefd weigeren + reden, mening geven + waarom, kort navragen, alternatief voorstellen). Geef bij elke vraag 2 korte, realistische B1-reactiestarters in het juiste register.`,
+        `Geef UITSLUITEND geldig JSON terug: {"vragen":[{"prompt_fr":"...","context_nl":"...","doel_nl":"kort label (2-4 woorden)","register":"tu of vous","starters":["starter 1...","starter 2..."]}]}`,
+      ].join("\n\n");
+    }
+
+    const res = await callGemini({ prompt, jsonMode: true, maxOutputTokens: 1600, temperature: 0.55 });
     const rawItems = Array.isArray(res?.vragen) ? res.vragen : [];
     if (!rawItems.length) throw new Error("Geen reactievragen ontvangen. Probeer opnieuw.");
 
     const items = rawItems.slice(0, count).map((q) => ({
       prompt_fr: String(q.prompt_fr || "").trim(),
-      context_nl: String(q.context_nl || "Reageer gepast in 1 volledige Franse zin.").trim(),
+      expected_fr: String(q.expected_fr || "").trim(),
+      pattern_rule: patternRule,
+      context_nl: String(q.context_nl || patternRule || "Reageer gepast in 1 volledige Franse zin.").trim(),
       doel_nl: String(q.doel_nl || doelLabel).trim(),
       register: String(q.register || "").toLowerCase().includes("vous") ? "vous" : "tu",
       starters: Array.isArray(q.starters) ? q.starters.slice(0, 2).map((s) => String(s).trim()).filter(Boolean) : [],
@@ -3693,8 +4044,10 @@ async function generateReactionDrill() {
 
     App.speak.reaction = {
       id: `rd_${Date.now()}`,
-      wfLabel,
+      wfLabel: selectedSet ? `${selectedSet.naam} · ${wfLabel}` : wfLabel,
       doelLabel,
+      patternRule,
+      sourceMode: selectedSet ? "template" : "free",
       registerPref: reg,
       count: items.length,
       items,
@@ -3725,17 +4078,22 @@ async function submitReactionAnswer({ audioBase64 = null, audioMime = null, type
   renderSpeakingModule();
 
   try {
+    const patternContext = item.pattern_rule || item.expected_fr
+      ? `PATROONDRILL — extra strikt controleren!\nDoelpatroon: ${item.pattern_rule || item.context_nl}\n${item.expected_fr ? `Richtantwoord (referentie): "${item.expected_fr}"` : ""}\nControleer nadrukkelijk of de leerling het gevraagde patroon echt correct toepast (juiste ontkenning/de/d'/voornaamwoorden/tijd/register). Kleine geldige variaties (bv. mannelijk/vrouwelijk accord of een ander logisch woord dat het patroon correct gebruikt) zijn ook goed.`
+      : "";
+
     const promptText = [
       `Je bent strenge, constructieve examencoach Frans 2 (Vlaamse Examencommissie, B1) voor een snelle 1-zin-reactiedrill.`,
       `Vraag/opmerking van gesprekspartner: "${item.prompt_fr}"`,
       `Situatie/opdracht (NL): ${item.context_nl}`,
       `Verwacht register: ${item.register === "vous" ? "formeel (vous)" : "informeel (tu)"}`,
+      patternContext,
       audioBase64
         ? `Beoordeel de bijgevoegde Franse audio-reactie van de leerling. Transcribeer letterlijk wat ze zei.`
         : `Beoordeel de getypte Franse reactie (tekst-fallback): "${typedText.trim()}".`,
-      `Beoordeel strikt op B1-niveau:\n- reactie_register (0-4): past de reactie inhoudelijk op de vraag + klopt het register (${item.register})?\n- taal (0-4): grammatica (tijden, vervoeging, zinsbouw) en B1-woordenschat\n- uitspraak_vlotheid (0-2): verstaanbare Franse uitspraak & vlotheid (bij getypte tekst: geef 2 als de zin natuurlijk klinkt, anders 1)\nGeef max. 2 korte, concrete NL-tips en 1 natuurlijke, correcte Franse B1-verbetering ('model_recast') die zo dicht mogelijk bij de eigen bedoelde zin van de leerling blijft.`,
+      `Beoordeel strikt op B1-niveau:\n- reactie_register (0-4): past de reactie inhoudelijk op de vraag + klopt het gevraagde patroon en register (${item.register})?\n- taal (0-4): grammatica (tijden, vervoeging, voornaamwoorden, lidwoorden, zinsbouw) en B1-woordenschat\n- uitspraak_vlotheid (0-2): verstaanbare Franse uitspraak & vlotheid (bij getypte tekst: geef 2 als de zin natuurlijk klinkt, anders 1)\nGeef max. 2 korte, concrete NL-tips en 1 natuurlijke, correcte Franse B1-verbetering ('model_recast') die zo dicht mogelijk bij de eigen bedoelde zin (en het gevraagde patroon) blijft.`,
       `Geef UITSLUITEND geldig JSON terug: {"transcript":"letterlijke Franse zin van de leerling","reactie_register":0,"taal":0,"uitspraak_vlotheid":0,"tips":["korte tip 1"],"model_recast":"natuurlijke B1-verbetering van haar eigen zin"}`,
-    ].join("\n\n");
+    ].filter(Boolean).join("\n\n");
 
     const parts = [{ text: promptText }];
     if (audioBase64) parts.push({ inlineData: { mimeType: audioMime, data: audioBase64 } });
@@ -3753,7 +4111,7 @@ async function submitReactionAnswer({ audioBase64 = null, audioMime = null, type
     const scorePct = Math.round(((rr + taal + uv) / 10) * 100);
     const tips = Array.isArray(res.tips) ? res.tips.slice(0, 2).map((t) => String(t).trim()).filter(Boolean) : [];
     const transcript = String(res.transcript || typedText || "(onverstaanbare audio)").trim();
-    const modelRecast = String(res.model_recast || transcript).trim();
+    const modelRecast = String(res.model_recast || item.expected_fr || transcript).trim();
     const needsRepeat = scorePct < 70 || rr < 3 || taal < 3;
 
     item.textRevealed = true;
@@ -3864,7 +4222,7 @@ function finishReactionDrill() {
     id: rd.id,
     datum: new Date().toISOString(),
     domein: "reactiedrill",
-    submodus: "Reactiedrill (1 zin)",
+    submodus: rd.sourceMode === "exact" ? "Reactiedrill (vaste reeks)" : rd.sourceMode === "template" ? "Reactiedrill (sjabloon)" : "Reactiedrill (1 zin)",
     titel: `Reactiedrill · ${rd.wfLabel} (${totalCount} zinnen)`,
     scorePct: avgPct,
     firstTryGoodCount,
@@ -3893,18 +4251,135 @@ function finishReactionDrill() {
   renderSpeakingModule();
 }
 
-function renderReactionDrillWorkspace(ws) {
-  const rd = App.speak.reaction;
-  if (!rd) {
-    ws.innerHTML = `
-      <div class="card empty-module">
-        <h3>Reactiedrill — vlot reageren in 1 zin</h3>
-        <p class="muted">Tussenstap vóór het volledige examengesprek: je hoort eerst een korte Franse vraag of opmerking (zonder tekst), reageert spontaan in <strong>1 volledige zin</strong> en herhaalt een verbeterde zin meteen vlot hardop wanneer er nog fouten in zaten.</p>
-        <div class="btn-row" style="justify-content:center;margin-top:0.8rem;">
-          <button type="button" class="btn btn-primary" onclick="generateSpeakingAssignment()">✨ Start reactiedrill</button>
+function renderReactionSetsManagerHtml() {
+  const allSets = getAllReactionSets();
+  const preview = App.speak.rdImportPreview;
+
+  const previewHtml = Array.isArray(preview) && preview.length
+    ? `
+      <div class="rd-import-preview-card" style="margin-top:0.8rem;">
+        <div class="stage-toolbar">
+          <strong>✨ ${preview.length} oefenreeks(en) herkend — controleer &amp; sla op</strong>
+          <button type="button" class="btn btn-secondary btn-sm" data-speak-action="cancel-rd-import">Annuleren</button>
+        </div>
+        ${preview.map((s, idx) => `
+          <div class="rd-set-card">
+            <label style="display:flex;align-items:center;gap:0.5rem;font-weight:600;">
+              <input type="checkbox" data-rd-preview-check="${idx}" ${s.selected ? "checked" : ""} />
+              <input type="text" class="input input-sm" data-rd-preview-title="${idx}" value="${escapeHtml(s.naam)}" style="flex:1;" />
+              <span class="weight-pill">${s.items.length} zinnen</span>
+            </label>
+            <input type="text" class="input input-sm" data-rd-preview-instr="${idx}" value="${escapeHtml(s.instructie_nl)}" placeholder="Korte instructie voor leerling" />
+            <div class="muted" style="font-size:0.84rem;">Voorbeeld: « ${escapeHtml(s.items[0]?.prompt_fr || "")} » → <em>${escapeHtml(s.items[0]?.model_fr || "")}</em></div>
+          </div>
+        `).join("")}
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" data-speak-action="save-rd-import">💾 Opslaan in mijn reeksen</button>
         </div>
       </div>
-    `;
+    `
+    : "";
+
+  const manualHtml = App.speak.rdManualOpen
+    ? `
+      <div class="rd-import-preview-card" style="margin-top:0.75rem;">
+        <strong>✍️ Manueel 1 reeks toevoegen (zonder AI)</strong>
+        <input id="rd-manual-title" class="input" type="text" placeholder="Titel, bv. Reizen — Ontkenning met ne… jamais" />
+        <input id="rd-manual-instr" class="input" type="text" placeholder="Korte opdracht voor de leerling, bv. Antwoord met ne… jamais." />
+        <textarea id="rd-manual-lines" class="input" rows="5" placeholder="Eén oefening per regel:&#10;Tu prends souvent le train ? || Non, je ne prends jamais le train.&#10;Vous voyagez souvent en avion ? || Non, nous ne voyageons jamais en avion."></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" data-speak-action="save-rd-manual">💾 Reeks opslaan</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-rd-manual">Sluiten</button>
+        </div>
+      </div>
+    `
+    : "";
+
+  const setsHtml = allSets.map((s) => `
+    <div class="rd-set-card">
+      <div class="stage-toolbar">
+        <div>
+          <strong>${escapeHtml(s.naam)}</strong>
+          <span class="weight-pill" style="margin-left:0.35rem;">${(s.items || []).length} zinnen</span>
+          <span class="chip chip-sm" style="margin-left:0.35rem;">${s.builtin ? "Voorbeeldset" : "Eigen reeks"}</span>
+        </div>
+        <div class="btn-row" style="gap:0.35rem;">
+          <button type="button" class="btn btn-primary btn-sm" data-rd-run-exact="${escapeHtml(s.id)}">🎙️ Oefen exact</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-rd-use-tpl="${escapeHtml(s.id)}">✨ Variant op ander thema</button>
+          ${!s.builtin ? `<button type="button" class="btn btn-ghost-danger btn-sm" data-rd-del-set="${escapeHtml(s.id)}" title="Verwijder reeks">🗑️</button>` : ""}
+        </div>
+      </div>
+      <div class="muted" style="font-size:0.88rem;">${escapeHtml(s.instructie_nl || "")}</div>
+      <details style="font-size:0.86rem;">
+        <summary class="muted" style="cursor:pointer;">Bekijk alle ${(s.items || []).length} voorbeeldzinnen</summary>
+        <div style="margin-top:0.45rem;display:flex;flex-direction:column;gap:0.3rem;">
+          ${(s.items || []).map((it, i) => `<div><strong>${i + 1}.</strong> ${escapeHtml(it.prompt_fr)} <span class="muted">→</span> <em>${escapeHtml(it.model_fr)}</em></div>`).join("")}
+        </div>
+      </details>
+    </div>
+  `).join("");
+
+  return `
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="stage-toolbar" style="margin-bottom:0.65rem;">
+        <div>
+          <h3 style="margin:0;">📚 Eigen voorbeeldoefeningen &amp; spreekpatronen</h3>
+          <p class="muted" style="margin:0.2rem 0 0;">Plak een oefenblad van de leerkracht om automatisch losse spreekreeksen te maken — zowel om <strong>exact</strong> in te spreken als om als <strong>sjabloon</strong> op een ander woordveld toe te passen.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-speak-action="close-rd-manager">✕ Sluiten</button>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0.6rem;">
+        <label for="rd-import-label">Thema of bronlabel (optioneel)</label>
+        <input id="rd-import-label" class="input" type="text" value="${escapeHtml(App.speak.rdImportLabel || "")}" placeholder="bv. Habiter, Les voyages, Huiswerk week 4…" />
+      </div>
+      <div class="form-group" style="margin-bottom:0.6rem;">
+        <label for="rd-import-raw">Plak hier voorbeeldoefeningen (vraag + antwoord of zinnenblad)</label>
+        <textarea id="rd-import-raw" class="input" rows="5" placeholder="Plak gewoon de tekst uit Word, Google Docs of een bericht van de leerkracht…">${escapeHtml(App.speak.rdImportRaw || "")}</textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" data-speak-action="run-rd-import" ${App.speak.rdImporting ? "disabled" : ""}>${App.speak.rdImporting ? "✨ Oefenreeksen herkennen…" : "✨ Herken &amp; splits in oefenreeksen"}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-rd-manual">✍️ Manueel toevoegen (zonder AI)</button>
+      </div>
+
+      ${previewHtml}
+      ${manualHtml}
+
+      <hr class="divider" />
+      <h4 style="margin:0 0 0.6rem;">Beschikbare oefenreeksen (${allSets.length})</h4>
+      <div class="rd-set-list">${setsHtml}</div>
+    </div>
+  `;
+}
+
+function renderReactionDrillWorkspace(ws) {
+  const managerHtml = App.speak.rdManagerOpen ? renderReactionSetsManagerHtml() : "";
+  const rd = App.speak.reaction;
+  if (!rd) {
+    const selectedSet = getSelectedReactionSet();
+    const introCard = selectedSet
+      ? `
+        <div class="card empty-module">
+          <h3>${escapeHtml(selectedSet.naam)}</h3>
+          <p class="muted" style="max-width:640px;margin:0.35rem auto;">${escapeHtml(selectedSet.instructie_nl)}</p>
+          <p class="muted" style="font-size:0.86rem;">${App.speak.rdUsage === "exact" ? `Modus: <strong>Exacte voorbeeldzinnen</strong> (${(selectedSet.items || []).length} zinnen beschikbaar · geen generatie-tokens nodig).` : `Modus: <strong>Sjabloon</strong> — genereert gloednieuwe zinnen in dit patroon voor het gekozen woordveld.`}</p>
+          <div class="btn-row" style="justify-content:center;margin-top:0.8rem;">
+            <button type="button" class="btn btn-primary" onclick="generateSpeakingAssignment()">${App.speak.rdUsage === "exact" ? "▶ Start vaste reeks" : "✨ Genereer varianten"}</button>
+            <button type="button" class="btn btn-secondary" data-speak-action="open-rd-manager">📚 Bekijk / voeg voorbeelden toe</button>
+          </div>
+        </div>
+      `
+      : `
+        <div class="card empty-module">
+          <h3>Reactiedrill — vlot reageren in 1 zin</h3>
+          <p class="muted">Tussenstap vóór het volledige examengesprek: kies een <strong>vrije B1-reactiedrill</strong> of een <strong>patroonreeks</strong> (bv. <em>Habiter</em> of eigen leerkracht-voorbeelden), luister eerst zonder tekst, reageer in <strong>1 volledige zin</strong> en herhaal verbeterde zinnen meteen vlot hardop.</p>
+          <div class="btn-row" style="justify-content:center;margin-top:0.8rem;">
+            <button type="button" class="btn btn-primary" onclick="generateSpeakingAssignment()">✨ Start reactiedrill</button>
+            <button type="button" class="btn btn-secondary" data-speak-action="open-rd-manager">📚 Eigen voorbeelden &amp; Habiter-reeksen (${getAllReactionSets().length})</button>
+          </div>
+        </div>
+      `;
+    ws.innerHTML = `${managerHtml}${introCard}`;
     return;
   }
 
@@ -3929,6 +4404,7 @@ function renderReactionDrillWorkspace(ws) {
     `).join("");
 
     ws.innerHTML = `
+      ${managerHtml}
       <div class="card">
         <div class="stage-toolbar">
           <div>
@@ -3953,6 +4429,10 @@ function renderReactionDrillWorkspace(ws) {
   const isRecUptake = App.speak.recMode === "reactie_uptake";
   const regLabel = item.register === "vous" ? "Formeel (vous)" : "Informeel (tu)";
 
+  const ruleBannerHtml = rd.patternRule
+    ? `<div class="rd-rule-banner"><strong>🎯 Doelpatroon:</strong> ${escapeHtml(rd.patternRule)}</div>`
+    : "";
+
   const audioBoxHtml = `
     <div class="rd-audio-box">
       <div class="stage-toolbar">
@@ -3963,7 +4443,8 @@ function renderReactionDrillWorkspace(ws) {
         </div>
         <button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-tts">${App.speak.ttsEnabled ? "🔊 Auto-stem: aan" : "🔇 Auto-stem: uit"}</button>
       </div>
-      <div><strong>Situatie:</strong> ${escapeHtml(item.context_nl)}</div>
+      ${ruleBannerHtml}
+      <div><strong>Opdracht:</strong> ${escapeHtml(item.context_nl)}</div>
       <div class="btn-row">
         <button type="button" class="btn btn-primary btn-sm" data-speak-action="replay-rd-normal">🔊 Luister opnieuw</button>
         <button type="button" class="btn btn-secondary btn-sm" data-speak-action="replay-rd-slow">🐢 Trager</button>
@@ -4042,7 +4523,7 @@ function renderReactionDrillWorkspace(ws) {
     } else {
       uptakeHtml = `
         <div class="banner" style="margin-top:0.85rem;">
-          <span>✅ <strong>Sterke reactie!</strong> ${a1.modelRecast && a1.modelRecast.toLowerCase() !== a1.transcript.toLowerCase() ? `Natuurlijke variant: <em>« ${escapeHtml(a1.modelRecast)} »</em> <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.35rem;" data-speak-action="speak-rd-model">🔊</button>` : "Je mag direct door naar de volgende vraag."}</span>
+          <span>✅ <strong>Sterke reactie!</strong> ${a1.modelRecast && a1.modelRecast.toLowerCase() !== a1.transcript.toLowerCase() ? `Modelzin: <em>« ${escapeHtml(a1.modelRecast)} »</em> <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.35rem;" data-speak-action="speak-rd-model">🔊</button>` : "Je mag direct door naar de volgende vraag."}</span>
         </div>
       `;
     }
@@ -4054,7 +4535,7 @@ function renderReactionDrillWorkspace(ws) {
           ${renderCategoryBadge(a1.scorePct, true)}
         </div>
         <div class="btn-row" style="margin-top:0.45rem;gap:0.4rem;">
-          <span class="chip chip-sm">Reactie &amp; register: ${scoreToCategory(Math.round((a1.reactie_register / 4) * 100)).label}</span>
+          <span class="chip chip-sm">Patroon &amp; register: ${scoreToCategory(Math.round((a1.reactie_register / 4) * 100)).label}</span>
           <span class="chip chip-sm">Taal: ${scoreToCategory(Math.round((a1.taal / 4) * 100)).label}</span>
           <span class="chip chip-sm">Uitspraak/vlotheid: ${scoreToCategory(Math.round((a1.uitspraak_vlotheid / 2) * 100)).label}</span>
         </div>
@@ -4069,6 +4550,7 @@ function renderReactionDrillWorkspace(ws) {
   }
 
   ws.innerHTML = `
+    ${managerHtml}
     <div class="card">
       <div class="stacked-bar compact" style="margin-bottom:0.85rem;">
         <div class="seg-mastered" style="width:${pct}%;"></div>
@@ -4193,13 +4675,65 @@ function handleSpeakingWorkspaceClick(e) {
     return;
   }
 
+  const runExactBtn = e.target.closest("[data-rd-run-exact]");
+  if (runExactBtn) {
+    const setObj = getAllReactionSets().find((s) => s.id === runExactBtn.dataset.rdRunExact);
+    if (setObj) {
+      App.speak.rdSource = setObj.id;
+      App.speak.rdUsage = "exact";
+      const useSel = document.getElementById("speak-rd-usage-select");
+      if (useSel) useSel.value = "exact";
+      startExactReactionSet(setObj);
+    }
+    return;
+  }
+
+  const useTplBtn = e.target.closest("[data-rd-use-tpl]");
+  if (useTplBtn) {
+    const setObj = getAllReactionSets().find((s) => s.id === useTplBtn.dataset.rdUseTpl);
+    if (setObj) {
+      App.speak.rdSource = setObj.id;
+      App.speak.rdUsage = "template";
+      App.speak.rdManagerOpen = false;
+      App.speak.reaction = null;
+      const useSel = document.getElementById("speak-rd-usage-select");
+      if (useSel) useSel.value = "template";
+      renderSpeakingModule();
+    }
+    return;
+  }
+
+  const delSetBtn = e.target.closest("[data-rd-del-set]");
+  if (delSetBtn) {
+    deleteCustomReactionSet(delSetBtn.dataset.rdDelSet);
+    return;
+  }
+
   const actBtn = e.target.closest("[data-speak-action]");
   if (!actBtn) return;
   const act = actBtn.dataset.speakAction;
   const activeObj = App.speak.mode === "monoloog" ? App.speak.monologue : App.speak.dialogue;
   const rdItem = App.speak.reaction?.items?.[App.speak.reaction.idx];
 
-  if (act === "toggle-timer" && activeObj) {
+  if (act === "open-rd-manager") {
+    App.speak.rdManagerOpen = true;
+    renderSpeakingModule();
+  } else if (act === "close-rd-manager") {
+    App.speak.rdManagerOpen = false;
+    renderSpeakingModule();
+  } else if (act === "run-rd-import") {
+    importReactionSetsFromText();
+  } else if (act === "save-rd-import") {
+    saveImportedReactionSets();
+  } else if (act === "cancel-rd-import") {
+    App.speak.rdImportPreview = null;
+    renderSpeakingModule();
+  } else if (act === "toggle-rd-manual") {
+    App.speak.rdManualOpen = !App.speak.rdManualOpen;
+    renderSpeakingModule();
+  } else if (act === "save-rd-manual") {
+    saveManualReactionSet();
+  } else if (act === "toggle-timer" && activeObj) {
     if (App.speak.timerRunning) stopSpeakTimer();
     else startSpeakTimer(activeObj);
     renderSpeakingModule();
@@ -5487,6 +6021,18 @@ function bindEvents() {
     renderSpeakingModule();
   });
 
+  document.getElementById("speak-rd-source-select").addEventListener("change", (e) => {
+    App.speak.rdSource = e.target.value;
+    App.speak.reaction = null;
+    renderSpeakingModule();
+  });
+
+  document.getElementById("speak-rd-usage-select").addEventListener("change", (e) => {
+    App.speak.rdUsage = e.target.value === "template" ? "template" : "exact";
+    App.speak.reaction = null;
+    renderSpeakingModule();
+  });
+
   document.getElementById("speak-wf-select").addEventListener("change", (e) => {
     App.speak.wfId = e.target.value;
   });
@@ -5500,7 +6046,12 @@ function bindEvents() {
   });
 
   document.getElementById("speak-drill-count").addEventListener("change", (e) => {
-    App.speak.rdCount = Number(e.target.value) === 8 ? 8 : 5;
+    App.speak.rdCount = e.target.value;
+  });
+
+  document.getElementById("btn-rd-manage").addEventListener("click", () => {
+    App.speak.rdManagerOpen = !App.speak.rdManagerOpen;
+    renderSpeakingModule();
   });
 
   document.getElementById("btn-speak-random").addEventListener("click", pickRandomSpeakingPair);
@@ -5517,10 +6068,23 @@ function bindEvents() {
       if (evalBtn) evalBtn.disabled = App.speak.busy || (!App.speak.monologue.audioDirty && countWords(e.target.value) < 15);
     } else if (e.target.id === "dialogue-scratchpad" && App.speak.dialogue) {
       App.speak.dialogue.scratchpad = e.target.value;
+    } else if (e.target.id === "rd-import-raw") {
+      App.speak.rdImportRaw = e.target.value;
+    } else if (e.target.id === "rd-import-label") {
+      App.speak.rdImportLabel = e.target.value;
+    } else if (e.target.dataset?.rdPreviewTitle !== undefined && App.speak.rdImportPreview) {
+      const idx = Number(e.target.dataset.rdPreviewTitle);
+      if (App.speak.rdImportPreview[idx]) App.speak.rdImportPreview[idx].naam = e.target.value;
+    } else if (e.target.dataset?.rdPreviewInstr !== undefined && App.speak.rdImportPreview) {
+      const idx = Number(e.target.dataset.rdPreviewInstr);
+      if (App.speak.rdImportPreview[idx]) App.speak.rdImportPreview[idx].instructie_nl = e.target.value;
     }
   });
   speakWs.addEventListener("change", (e) => {
-    if (e.target.id === "mono-audio-upload" && e.target.files?.[0]) {
+    if (e.target.dataset?.rdPreviewCheck !== undefined && App.speak.rdImportPreview) {
+      const idx = Number(e.target.dataset.rdPreviewCheck);
+      if (App.speak.rdImportPreview[idx]) App.speak.rdImportPreview[idx].selected = e.target.checked;
+    } else if (e.target.id === "mono-audio-upload" && e.target.files?.[0]) {
       handleAudioFileUpload(e.target.files[0], "monoloog");
       e.target.value = "";
     } else if (e.target.id === "dial-audio-upload" && e.target.files?.[0]) {

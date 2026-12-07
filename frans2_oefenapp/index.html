@@ -196,11 +196,22 @@
       <div class="card drill-controls">
         <div class="mode-bar" id="speak-mode-bar" style="border-top:none;padding-top:0;" role="tablist" aria-label="Spreekmodus"></div>
         <div class="drill-select-row" id="speak-setup-row">
-          <div class="drill-field">
+          <div class="drill-field hidden" id="speak-rd-source-field" style="min-width:230px;">
+            <label for="speak-rd-source-select">Oefenvorm / Patroon</label>
+            <select id="speak-rd-source-select" class="input"></select>
+          </div>
+          <div class="drill-field hidden" id="speak-rd-usage-field">
+            <label for="speak-rd-usage-select">Gebruik als</label>
+            <select id="speak-rd-usage-select" class="input">
+              <option value="exact">Exacte voorbeeldzinnen</option>
+              <option value="template">Nieuwe varianten (sjabloon)</option>
+            </select>
+          </div>
+          <div class="drill-field" id="speak-wf-field">
             <label for="speak-wf-select">Thema (woordveld)</label>
             <select id="speak-wf-select" class="input"></select>
           </div>
-          <div class="drill-field">
+          <div class="drill-field" id="speak-doel-field">
             <label for="speak-doel-select">Communicatief doel</label>
             <select id="speak-doel-select" class="input"></select>
           </div>
@@ -217,9 +228,12 @@
             <select id="speak-drill-count" class="input">
               <option value="5">5 reacties</option>
               <option value="8">8 reacties</option>
+              <option value="10">10 reacties</option>
+              <option value="all">Alle zinnen uit reeks</option>
             </select>
           </div>
           <div class="btn-row">
+            <button id="btn-rd-manage" class="btn btn-secondary hidden" type="button" title="Plak en beheer eigen voorbeeldoefeningen">📚 Eigen voorbeelden</button>
             <button id="btn-speak-random" class="btn btn-secondary" type="button" title="Kies willekeurig thema en doel">🎲 Willekeurig</button>
             <button id="btn-speak-generate" class="btn btn-primary" type="button">✨ Genereer opdracht</button>
           </div>

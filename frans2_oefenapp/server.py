@@ -26,6 +26,7 @@ ALLOWED_STATIC = {
     "style.css": "style.css",
     "app.js": "app.js",
     "curriculum.json": "curriculum.json",
+    "reaction_templates.json": "reaction_templates.json",
 }
 
 PROGRESS_FILE = DATA_DIR / "progress.json"

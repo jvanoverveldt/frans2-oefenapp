@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- Nieuwe functie **📚 Eigen voorbeelden & spreekpatronen** binnen *Spreken & Gesprek → Reactiedrill (1 zin)*:
+  - Plak ruwe voorbeeldoefeningen van de leerkracht en laat Gemini ze automatisch herkennen en opsplitsen in losse oefenreeksen (of voeg manueel `Vraag || Antwoord`-paren toe zonder AI).
+  - Elke reeks werkt op **twee manieren**: (1) **Exacte voorbeeldzinnen** inspreken (zonder generatie-tokens) of (2) als **sjabloon** gebruiken om gloednieuwe zinnen in datzelfde patroon te genereren voor eender welk ander woordveld.
+  - Extra gerichte AI-beoordeling op het doelpatroon (ontkenning, `de/d'`, `le/la/les`, `y`, `l'y / les y`, `passé composé`, register) met behoud van audio-first en de verplichte herhaalstap.
+- 7 kant-en-klare ingebouwde **Habiter**-voorbeeldreeksen meegeleverd (`reaction_templates.json`, 120 zinnen verdeeld over 7 spreekpatronen).
+
 ## 1.1.0
 
 - Nieuwe spreekmodus **Reactiedrill (1 zin)** als opstap naar het volledige examengesprek: audio-first Franse vragen (met *Herhaal*, *Trager*, optionele *Toon vraagtekst* en *Reactiestarters*), directe 1-zin microfoonreactie (tu/vous), gerichte B1-recast en verplichte korte herhaalstap (*oral uptake*) bij fouten.

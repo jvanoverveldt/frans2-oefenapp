@@ -5,7 +5,7 @@ RUN apk add --no-cache python3 openssl
 
 WORKDIR /app
 
-COPY server.py index.html style.css app.js curriculum.json run.sh /app/
+COPY server.py index.html style.css app.js curriculum.json reaction_templates.json run.sh /app/
 RUN sed -i 's/\r$//' /app/run.sh && chmod +x /app/run.sh
 
 ENV DATA_DIR=/data \
