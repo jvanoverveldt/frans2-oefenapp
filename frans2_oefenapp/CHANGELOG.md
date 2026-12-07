@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Robuuste JSON-afhandeling bij alle Gemini-calls: `responseSchema` toegevoegd op Reactiedrill-beoordelingen, hogere `maxOutputTokens`, filteren van eventuele `thought`-delen, automatische reparatie van trailing comma's en 1× stille retry zodat `Expected double-quoted property name in JSON` niet meer voorkomt.
+
 ## 1.2.0
 
 - Nieuwe functie **📚 Eigen voorbeelden & spreekpatronen** binnen *Spreken & Gesprek → Reactiedrill (1 zin)*:

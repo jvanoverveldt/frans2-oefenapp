@@ -206,38 +206,97 @@ function scheduleSaveProgress() {
 
 /* ---------- Gemini Client (compact, <= 1500 tokens) ---------- */
 
-async function callGemini({ prompt, systemInstruction = "", jsonMode = false, contents = null, maxOutputTokens = 1400, temperature = 0.55 }) {
+function parseGeminiJsonSafe(rawText) {
+  let cleaned = String(rawText || "")
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  const tryParse = (s) => {
+    try {
+      return { ok: true, value: JSON.parse(s) };
+    } catch (err) {
+      return { ok: false, err };
+    }
+  };
+
+  let attempt = tryParse(cleaned);
+  if (attempt.ok) return attempt.value;
+
+  // Extract outermost JSON object/array if wrapped in extra prose
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  if (firstBrace >= 0 && lastBrace > firstBrace) {
+    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+    attempt = tryParse(cleaned);
+    if (attempt.ok) return attempt.value;
+  }
+
+  // Repair trailing commas before } or ] and unescaped newlines/tabs
+  const repaired = cleaned
+    .replace(/,\s*([}\]])/g, "$1")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ");
+  attempt = tryParse(repaired);
+  if (attempt.ok) return attempt.value;
+
+  throw attempt.err;
+}
+
+async function callGemini({ prompt, systemInstruction = "", jsonMode = false, responseSchema = null, contents = null, maxOutputTokens = 1400, temperature = 0.55 }) {
   if (!App.serverMode) {
     throw new Error("Start eerst 'python server.py' om Gemini AI-calls te gebruiken.");
   }
-  const body = {
-    model: App.config.model,
-    contents: contents || [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: {
-      temperature,
-      maxOutputTokens,
-      ...(jsonMode ? { responseMimeType: "application/json" } : {}),
-    },
-  };
-  if (systemInstruction) {
-    body.systemInstruction = { parts: [{ text: systemInstruction }] };
+
+  const maxAttempts = jsonMode ? 2 : 1;
+  let lastErr = null;
+
+  for (let tryNum = 0; tryNum < maxAttempts; tryNum++) {
+    const genCfg = {
+      temperature: tryNum > 0 ? Math.min(temperature, 0.1) : temperature,
+      maxOutputTokens: tryNum > 0 ? Math.max(maxOutputTokens, 1000) : maxOutputTokens,
+    };
+    if (jsonMode) {
+      genCfg.responseMimeType = "application/json";
+      if (responseSchema) genCfg.responseSchema = responseSchema;
+    }
+
+    const body = {
+      model: App.config.model,
+      contents: contents || [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: genCfg,
+    };
+    if (systemInstruction) {
+      body.systemInstruction = { parts: [{ text: systemInstruction }] };
+    }
+
+    const resp = await fetch("./api/gemini", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error(data.error || `API-fout (${resp.status})`);
+    }
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const text = parts
+      .filter((p) => !p.thought)
+      .map((p) => p.text || "")
+      .join("")
+      .trim();
+    if (!text) {
+      lastErr = new Error("Leeg antwoord ontvangen van Gemini.");
+      continue;
+    }
+    if (!jsonMode) return text;
+    try {
+      return parseGeminiJsonSafe(text);
+    } catch (err) {
+      lastErr = err;
+    }
   }
-  const resp = await fetch("./api/gemini", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await resp.json();
-  if (!resp.ok) {
-    throw new Error(data.error || `API-fout (${resp.status})`);
-  }
-  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim() || "";
-  if (!text) throw new Error("Leeg antwoord ontvangen van Gemini.");
-  if (jsonMode) {
-    const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-    return JSON.parse(cleaned);
-  }
-  return text;
+
+  throw new Error("AI-antwoord had een ongeldige structuur. Probeer nog eens op te nemen of te versturen.");
 }
 
 /* ---------- Automatic Per-Word Leitner Mastery (3 spaced reps -> Beheerst) ---------- */
@@ -4101,7 +4160,19 @@ async function submitReactionAnswer({ audioBase64 = null, audioMime = null, type
     const res = await callGemini({
       contents: [{ role: "user", parts }],
       jsonMode: true,
-      maxOutputTokens: 450,
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          transcript: { type: "STRING" },
+          reactie_register: { type: "INTEGER" },
+          taal: { type: "INTEGER" },
+          uitspraak_vlotheid: { type: "INTEGER" },
+          tips: { type: "ARRAY", items: { type: "STRING" } },
+          model_recast: { type: "STRING" },
+        },
+        required: ["transcript", "reactie_register", "taal", "uitspraak_vlotheid", "tips", "model_recast"],
+      },
+      maxOutputTokens: 900,
       temperature: 0.15,
     });
 
@@ -4163,7 +4234,17 @@ async function submitReactionUptake({ audioBase64 = null, audioMime = null, type
     const res = await callGemini({
       contents: [{ role: "user", parts }],
       jsonMode: true,
-      maxOutputTokens: 260,
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          transcript: { type: "STRING" },
+          passed: { type: "BOOLEAN" },
+          scorePct: { type: "INTEGER" },
+          feedback: { type: "STRING" },
+        },
+        required: ["transcript", "passed", "scorePct", "feedback"],
+      },
+      maxOutputTokens: 600,
       temperature: 0.15,
     });
 
