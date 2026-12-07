@@ -36,7 +36,7 @@ import {
   renderWritingModeBar,
   renderWritingModule,
 } from "./writing.js";
-import { submitReactionAnswer, submitReactionUptake } from "./reaction.js";
+import { advanceReactionDrill, submitReactionAnswer, submitReactionUptake } from "./reaction.js";
 import {
   generateSpeakingAssignment,
   handleSpeakingWorkspaceClick,
@@ -281,8 +281,48 @@ export function bindEvents() {
     }
   });
 
-  // Spatiebalk Start/Stop spreekknop tijdens actief Gesprek of Reactiedrill (wanneer geen invoerveld gefocust is)
+  // Spatiebalk en Enter voor snelle Reactiedrill- / Gespreksflow
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.repeat) {
+      if (App.activeTab !== "spreken" || App.speak.mode !== "reactiedrill" || App.speak.busy || App.speak.rdManagerOpen) return;
+      const modal = document.getElementById("settings-modal");
+      if (modal && !modal.classList.contains("hidden")) return;
+      const rd = App.speak.reaction;
+      const it = rd && !rd.finished ? rd.items[rd.idx] : null;
+      if (!it) return;
+
+      if (App.speak.recorder) {
+        e.preventDefault();
+        stopAudioRecording();
+        return;
+      }
+
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if (it.completed) {
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+          e.preventDefault();
+          advanceReactionDrill();
+        }
+        return;
+      }
+
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
+      e.preventDefault();
+      const inputId = it.attempt1 ? "rd-uptake-input" : "rd-text-input";
+      const inp = document.getElementById(inputId);
+      const pending = inp?.value.trim() || "";
+      if (pending) {
+        inp.value = "";
+        if (it.attempt1) submitReactionUptake({ typedText: pending });
+        else submitReactionAnswer({ typedText: pending });
+      } else if (rd.lastInputMode === "tekst" && inp) {
+        inp.focus();
+      } else {
+        startAudioRecording(it.attempt1 ? "reactie_uptake" : "reactie");
+      }
+      return;
+    }
+
     if (e.code !== "Space" || e.repeat) return;
     if (App.activeTab !== "spreken" || App.speak.mode === "monoloog" || App.speak.busy) return;
     const tag = (document.activeElement?.tagName || "").toUpperCase();

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1
+
+- **Vlottere Reactiedrill-flow & focus:**
+  - Automatisch doorschuiven naar de volgende vraag bij niveau *Goed* of *Excellent* (met compacte bevestigingsbalk van de vorige reactie); verplichte herhaalstap blijft behouden bij lagere scores.
+  - Volledige **Enter**-bediening tijdens actieve drills (opnemen/stoppen, tekst versturen en doorgaan) en autofocus voor tekstinvoer.
+  - Gedeeld doelpatroon staat bovenaan in een afzonderlijk rustig kader; de actieve oefenkaart krijgt een afgescheiden focusweergave zonder overige tabbladafleiding tijdens de reeks.
+- **Automatische retry bij overbelaste Gemini-modellen:** Backend-proxy herprobeert tijdelijke `429`/`500`/`502`/`503`/`504`- en netwerkfouten automatisch tot 3 keer met exponentiële backoff (en ondersteuning voor `Retry-After`).
+
 ## 2.0.0
 
 - **Opslag per subdomein & automatische migratie:** Voortgang wordt overzichtelijk opgeslagen per domein (`users/<id>/meta.json`, `vocab.json`, `grammar.json`, `writing.json`, `speaking.json`) terwijl eigen leerkracht-oefeningen en reactiepatronen centraal gedeeld blijven in `shared/` (`custom_grammar.json`, `custom_reaction_sets.json`). Bestaande `progress.json` (v2) wordt bij het opstarten automatisch en verliesloos gemigreerd (met `progress.legacy.json` als back-up).

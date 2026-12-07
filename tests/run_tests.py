@@ -1,3 +1,5 @@
+import importlib.util
+import io
 import json
 import os
 import re
@@ -365,11 +367,81 @@ def check_server_api_and_storage():
             proc.wait(timeout=5)
 
 
+def check_gemini_retry_logic():
+    spec = importlib.util.spec_from_file_location("frans_server", str(APP / "server.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    class DummyResp:
+        def __init__(self, body_dict):
+            self._data = json.dumps(body_dict).encode("utf-8")
+
+        def read(self):
+            return self._data
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def make_http_err(code, msg, retry_after=None):
+        hdrs = {"Retry-After": str(retry_after)} if retry_after is not None else {}
+        body = json.dumps({"error": {"message": msg}}).encode("utf-8")
+        return urllib.error.HTTPError("https://example.invalid", code, msg, hdrs, io.BytesIO(body))
+
+    # 1. 503 -> 503 -> 200 succeeds on attempt 3
+    seq1 = [
+        make_http_err(503, "high demand"),
+        make_http_err(503, "still busy"),
+        DummyResp({"candidates": [{"content": {"parts": [{"text": "OK"}]}}]}),
+    ]
+    sleeps1 = []
+    code, res, attempts = mod.call_gemini_upstream(
+        "https://example.invalid", b"{}", model="gemini-test", retries=3, base_delay=0.1,
+        urlopen_fn=lambda req, timeout=45: seq1.pop(0) if not isinstance(seq1[0], Exception) else (_ for _ in ()).throw(seq1.pop(0)),
+        sleep_fn=sleeps1.append,
+    )
+    assert code == 200 and attempts == 3 and len(sleeps1) == 2 and res["candidates"][0]["content"]["parts"][0]["text"] == "OK"
+
+    # 2. 429 with Retry-After: 2 sleeps 2.0s and succeeds on attempt 2
+    seq2 = [
+        make_http_err(429, "rate limit", retry_after="2"),
+        DummyResp({"ok": True}),
+    ]
+    sleeps2 = []
+    code, res, attempts = mod.call_gemini_upstream(
+        "https://example.invalid", b"{}", model="gemini-test", retries=3, base_delay=0.1,
+        urlopen_fn=lambda req, timeout=45: seq2.pop(0) if not isinstance(seq2[0], Exception) else (_ for _ in ()).throw(seq2.pop(0)),
+        sleep_fn=sleeps2.append,
+    )
+    assert code == 200 and attempts == 2 and sleeps2 == [2.0] and res == {"ok": True}
+
+    # 3. 400 fails immediately without retry
+    sleeps3 = []
+    code, msg, attempts = mod.call_gemini_upstream(
+        "https://example.invalid", b"{}", model="gemini-test", retries=3, base_delay=0.1,
+        urlopen_fn=lambda req, timeout=45: (_ for _ in ()).throw(make_http_err(400, "bad request")),
+        sleep_fn=sleeps3.append,
+    )
+    assert code == 400 and attempts == 1 and sleeps3 == [] and "bad request" in msg
+
+    # 4. Persistent 503 stops after 4 attempts
+    sleeps4 = []
+    code, msg, attempts = mod.call_gemini_upstream(
+        "https://example.invalid", b"{}", model="gemini-test", retries=3, base_delay=0.1,
+        urlopen_fn=lambda req, timeout=45: (_ for _ in ()).throw(make_http_err(503, "overloaded")),
+        sleep_fn=sleeps4.append,
+    )
+    assert code == 503 and attempts == 4 and len(sleeps4) == 3 and "overloaded" in msg
+
+
 if __name__ == "__main__":
     run_step("Curriculum & reaction_templates validation", check_curriculum_and_templates)
     run_step("Prompts schema & 1:1 placeholder check", check_prompts_and_placeholders)
     run_step("Frontend ES6 syntax, DAG, Ingress & LF checks", check_frontend_static_and_graph)
     run_step("Python syntax compilation", check_python_compile)
     run_step("Node logic unit tests (tests/logic_test.mjs)", check_node_unit_tests)
+    run_step("Gemini upstream retry logic unit tests", check_gemini_retry_logic)
     run_step("Server API, migration, multi-user & security tests", check_server_api_and_storage)
     print("\nALL REGRESSION TESTS PASSED!")

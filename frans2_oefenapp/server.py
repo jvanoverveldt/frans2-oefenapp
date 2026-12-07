@@ -1,6 +1,7 @@
 import json
 import mimetypes
 import os
+import random
 import re
 import shutil
 import signal
@@ -55,6 +56,7 @@ USER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 VALID_DOMAINS = ("meta", "vocab", "grammar", "writing", "speaking")
 VALID_SHARED = ("custom_grammar", "custom_reaction_sets")
 SPEAKING_EVAL_DOMAINS = {"monoloog", "gesprek", "reactiedrill"}
+RETRYABLE_GEMINI_STATUSES = {429, 500, 502, 503, 504}
 
 STORAGE_LOCK = threading.RLock()
 HTTPS_ACTIVE = False
@@ -444,6 +446,81 @@ def config_response_payload(cfg, extra=None):
     return payload
 
 
+def _compute_retry_delay(attempt: int, base_delay: float, retry_after_hdr=None) -> float:
+    if retry_after_hdr is not None:
+        try:
+            parsed = float(str(retry_after_hdr).strip())
+            return max(0.5, min(8.0, parsed))
+        except (TypeError, ValueError):
+            pass
+    return base_delay * (2 ** attempt) + random.uniform(0, 0.35)
+
+
+def call_gemini_upstream(
+    url: str,
+    data_bytes: bytes,
+    model: str = "",
+    retries: int = 3,
+    base_delay: float = 1.2,
+    timeout: int = 45,
+    urlopen_fn=None,
+    sleep_fn=None,
+):
+    opener = urlopen_fn or urllib.request.urlopen
+    sleeper = sleep_fn or time.sleep
+    total_attempts = max(1, int(retries) + 1)
+
+    for attempt in range(total_attempts):
+        req = urllib.request.Request(
+            url,
+            data=data_bytes,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with opener(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8")
+                return 200, json.loads(raw), attempt + 1
+        except urllib.error.HTTPError as err:
+            err_body = ""
+            try:
+                err_body = err.read().decode("utf-8", errors="ignore")
+            except Exception:
+                pass
+            try:
+                err_json = json.loads(err_body)
+                msg = err_json.get("error", {}).get("message", err_body) or str(err)
+            except Exception:
+                msg = err_body or str(err)
+
+            if err.code in RETRYABLE_GEMINI_STATUSES and attempt < total_attempts - 1:
+                hdrs = getattr(err, "headers", None)
+                retry_after = hdrs.get("Retry-After") if hdrs else None
+                delay = _compute_retry_delay(attempt, base_delay, retry_after)
+                print(
+                    f"[frans2-gemini] Tijdelijke fout ({err.code}) bij {model or DEFAULT_MODEL}, "
+                    f"retry {attempt + 1}/{total_attempts - 1} over {delay:.1f}s...",
+                    flush=True,
+                )
+                sleeper(delay)
+                continue
+            return err.code, msg, attempt + 1
+        except (urllib.error.URLError, TimeoutError, socket.timeout) as err:
+            reason = str(getattr(err, "reason", None) or err)
+            if attempt < total_attempts - 1:
+                delay = _compute_retry_delay(attempt, base_delay, None)
+                print(
+                    f"[frans2-gemini] Netwerkfout bij {model or DEFAULT_MODEL} ({reason}), "
+                    f"retry {attempt + 1}/{total_attempts - 1} over {delay:.1f}s...",
+                    flush=True,
+                )
+                sleeper(delay)
+                continue
+            return 502, f"Kan Gemini API niet bereiken: {reason}", attempt + 1
+
+    return 500, "Onbekende fout bij Gemini-call", total_attempts
+
+
 class FransHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print(f"[frans2] {self.address_string()} - {fmt % args}", flush=True)
@@ -735,26 +812,21 @@ class FransHandler(BaseHTTPRequestHandler):
                 payload[key] = body[key]
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                raw = resp.read().decode("utf-8")
-                self.send_json(json.loads(raw), 200)
-        except urllib.error.HTTPError as err:
-            err_body = err.read().decode("utf-8", errors="ignore")
-            try:
-                err_json = json.loads(err_body)
-                msg = err_json.get("error", {}).get("message", err_body)
-            except Exception:
-                msg = err_body or str(err)
-            self.send_json({"error": f"Gemini API fout ({err.code}): {msg}"}, err.code)
-        except urllib.error.URLError as err:
-            self.send_json({"error": f"Kan Gemini API niet bereiken: {err.reason}"}, 502)
+            code, result, attempts = call_gemini_upstream(
+                url,
+                json.dumps(payload).encode("utf-8"),
+                model=model,
+            )
+            if code == 200:
+                self.send_json(result, 200)
+            elif code == 502 and isinstance(result, str) and result.startswith("Kan Gemini API niet bereiken: "):
+                reason = result.split(": ", 1)[1]
+                self.send_json({"error": f"Kan Gemini API niet bereiken na {attempts} pogingen: {reason}"}, 502)
+            elif code in RETRYABLE_GEMINI_STATUSES:
+                self.send_json({"error": f"Gemini API tijdelijk overbelast ({code}) na {attempts} pogingen: {result}"}, code)
+            else:
+                self.send_json({"error": f"Gemini API fout ({code}): {result}"}, code)
         except Exception as exc:
             self.send_json({"error": f"Onverwachte fout bij Gemini-call: {exc}"}, 500)
 

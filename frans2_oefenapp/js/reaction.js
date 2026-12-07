@@ -25,6 +25,22 @@ export function getSelectedReactionSet() {
   return getAllReactionSets().find((s) => s.id === App.speak.rdSource) || null;
 }
 
+export function getSharedDrillPattern(rd) {
+  if (!rd) return null;
+  const rule = String(rd.patternRule || "").trim();
+  if (rule) {
+    return { title: rd.wfLabel || "Doelpatroon", rule };
+  }
+  const items = Array.isArray(rd.items) ? rd.items : [];
+  if (items.length > 1) {
+    const ctxs = items.map((it) => String(it?.context_nl || "").trim());
+    if (ctxs[0] && ctxs.every((c) => c === ctxs[0])) {
+      return { title: rd.wfLabel || "Doelpatroon", rule: ctxs[0] };
+    }
+  }
+  return null;
+}
+
 export function populateReactionSourceSelect() {
   const sel = document.getElementById("speak-rd-source-select");
   if (!sel) return;
@@ -272,6 +288,8 @@ export function startExactReactionSet(setObj) {
     count: items.length,
     items,
     idx: 0,
+    prevFeedback: null,
+    lastInputMode: null,
     finished: false,
     saved: false,
   };
@@ -393,6 +411,8 @@ export async function generateReactionDrill() {
       count: items.length,
       items,
       idx: 0,
+      prevFeedback: null,
+      lastInputMode: null,
       finished: false,
       saved: false,
     };
@@ -413,6 +433,10 @@ export async function submitReactionAnswer({ audioBase64 = null, audioMime = nul
   const item = rd.items[rd.idx];
   if (!item || item.attempt1) return;
   if (!audioBase64 && !typedText.trim()) return;
+
+  rd.lastInputMode = audioBase64 ? "audio" : "tekst";
+  rd.prevFeedback = null;
+  let shouldAutoAdvance = false;
 
   reactionHooks.onError("");
   App.speak.busy = true;
@@ -459,12 +483,27 @@ export async function submitReactionAnswer({ audioBase64 = null, audioMime = nul
       needsRepeat,
       inputMode: audioBase64 ? "audio" : "tekst",
     };
-    if (!needsRepeat) item.completed = true;
+    if (!needsRepeat) {
+      item.completed = true;
+      rd.prevFeedback = {
+        kind: "ok",
+        scorePct,
+        promptFr: item.prompt_fr,
+        transcript,
+        modelRecast,
+        wasUptake: false,
+      };
+      shouldAutoAdvance = true;
+    }
   } catch (err) {
     reactionHooks.onError(err.message);
   } finally {
     App.speak.busy = false;
-    reactionHooks.onRender();
+    if (shouldAutoAdvance) {
+      advanceReactionDrill();
+    } else {
+      reactionHooks.onRender();
+    }
   }
 }
 
@@ -474,6 +513,9 @@ export async function submitReactionUptake({ audioBase64 = null, audioMime = nul
   const item = rd.items[rd.idx];
   if (!item || !item.attempt1 || !item.attempt1.needsRepeat) return;
   if (!audioBase64 && !typedText.trim()) return;
+
+  rd.lastInputMode = audioBase64 ? "audio" : "tekst";
+  let shouldAutoAdvance = false;
 
   reactionHooks.onError("");
   App.speak.busy = true;
@@ -496,22 +538,38 @@ export async function submitReactionUptake({ audioBase64 = null, audioMime = nul
     item.uptakeTries = (item.uptakeTries || 0) + 1;
     const scorePct = Math.max(0, Math.min(100, Math.round(Number(res.scorePct ?? (res.passed ? 80 : 50)))));
     const passed = Boolean(res.passed) || scorePct >= 70;
+    const transcript = String(res.transcript || typedText || "(onverstaanbare audio)").trim();
     item.attempt2 = {
-      transcript: String(res.transcript || typedText || "(onverstaanbare audio)").trim(),
+      transcript,
       scorePct,
       passed,
       feedback: String(res.feedback || (passed ? "Goed herhaald! De zin klinkt nu natuurlijk." : "Nog niet helemaal juist — luister even en probeer nog 1 keer.")).trim(),
       inputMode: audioBase64 ? "audio" : "tekst",
     };
 
-    if (passed || item.uptakeTries >= 2) {
+    if (passed) {
+      item.completed = true;
+      rd.prevFeedback = {
+        kind: "uptake_ok",
+        scorePct,
+        promptFr: item.prompt_fr,
+        transcript,
+        modelRecast: item.attempt1.modelRecast,
+        wasUptake: true,
+      };
+      shouldAutoAdvance = true;
+    } else if (item.uptakeTries >= 2) {
       item.completed = true;
     }
   } catch (err) {
     reactionHooks.onError(err.message);
   } finally {
     App.speak.busy = false;
-    reactionHooks.onRender();
+    if (shouldAutoAdvance) {
+      advanceReactionDrill();
+    } else {
+      reactionHooks.onRender();
+    }
   }
 }
 
@@ -754,23 +812,45 @@ export function renderReactionDrillWorkspace(ws) {
   const isRecMain = App.speak.recMode === "reactie";
   const isRecUptake = App.speak.recMode === "reactie_uptake";
   const regLabel = item.register === "vous" ? "Formeel (vous)" : "Informeel (tu)";
+  const sharedPattern = getSharedDrillPattern(rd);
 
-  const ruleBannerHtml = rd.patternRule
-    ? `<div class="rd-rule-banner"><strong>🎯 Doelpatroon:</strong> ${escapeHtml(rd.patternRule)}</div>`
+  const patternFrameHtml = sharedPattern
+    ? `
+      <div class="rd-pattern-frame">
+        <div class="rd-pattern-label">🎯 Doelpatroon voor deze reeks</div>
+        <div class="rd-pattern-text">${escapeHtml(sharedPattern.rule)}</div>
+      </div>
+    `
     : "";
+
+  const prevFb = rd.prevFeedback;
+  const prevFeedbackHtml = prevFb
+    ? `
+      <div class="rd-prev-ok" role="status">
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <span>✅ <strong>${prevFb.wasUptake ? "Goed herhaald!" : "Sterke reactie!"}</strong></span>
+          <span>« ${escapeHtml(prevFb.transcript)} »</span>
+          ${
+            prevFb.modelRecast && prevFb.modelRecast.toLowerCase() !== prevFb.transcript.toLowerCase()
+              ? `<span class="muted">· Model: <em>« ${escapeHtml(prevFb.modelRecast)} »</em></span> <button type="button" class="mini-icon-btn" data-speak-examiner="${escapeHtml(prevFb.modelRecast)}" title="Beluister modelzin">🔊</button>`
+              : ""
+          }
+        </div>
+        ${renderCategoryBadge(prevFb.scorePct)}
+      </div>
+    `
+    : "";
+
+  const doelBadge = item.doel_nl && item.doel_nl.trim() !== String(rd.wfLabel || "").trim()
+    ? `<span class="muted" style="margin-left:0.45rem;">${escapeHtml(item.doel_nl)}</span>`
+    : "";
+
+  const itemHintClean = String(item.context_nl || "").trim();
+  const showItemHint = Boolean(itemHintClean) && (!sharedPattern || itemHintClean.toLowerCase() !== sharedPattern.rule.toLowerCase());
 
   const audioBoxHtml = `
     <div class="rd-audio-box">
-      <div class="stage-toolbar">
-        <div>
-          <span class="weight-pill">Vraag ${rd.idx + 1} / ${rd.items.length}</span>
-          <span class="weight-pill" style="margin-left:0.35rem;">${regLabel}</span>
-          <span class="muted" style="margin-left:0.45rem;">${escapeHtml(item.doel_nl)}</span>
-        </div>
-        <button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-tts">${App.speak.ttsEnabled ? "🔊 Auto-stem: aan" : "🔇 Auto-stem: uit"}</button>
-      </div>
-      ${ruleBannerHtml}
-      <div><strong>Opdracht:</strong> ${escapeHtml(item.context_nl)}</div>
+      ${showItemHint ? `<div class="rd-item-hint"><strong>Opdracht:</strong> ${escapeHtml(itemHintClean)}</div>` : ""}
       <div class="btn-row">
         <button type="button" class="btn btn-primary btn-sm" data-speak-action="replay-rd-normal">🔊 Luister opnieuw</button>
         <button type="button" class="btn btn-secondary btn-sm" data-speak-action="replay-rd-slow">🐢 Trager</button>
@@ -785,7 +865,7 @@ export function renderReactionDrillWorkspace(ws) {
   let bodyHtml = "";
   if (!item.attempt1) {
     bodyHtml = `
-      <div style="margin-top:0.9rem;">
+      <div style="margin-top:0.95rem;">
         <div class="btn-row" style="align-items:center;">
           ${
             isRecMain
@@ -795,10 +875,9 @@ export function renderReactionDrillWorkspace(ws) {
                  <label class="btn btn-secondary btn-sm file-label">📎 Audio uploaden<input id="rd-audio-upload" type="file" accept="audio/*" capture="microphone" hidden /></label>`
           }
         </div>
-        <p class="muted" style="margin:0.45rem 0 0.65rem;font-size:0.85rem;">Tip: je kan ook met de <strong>spatiebalk</strong> opnemen en stoppen. Probeer binnen enkele seconden spontaan 1 volledige Franse zin te zeggen.</p>
-        <div class="btn-row" style="align-items:stretch;">
-          <input id="rd-text-input" class="input" type="text" spellcheck="false" autocomplete="off" placeholder="Geen microfoon? Typ hier je 1 Franse reactiezin en druk op Enter…" style="flex:1;" ${App.speak.busy ? "disabled" : ""} />
-          <button type="button" class="btn btn-secondary" data-speak-action="send-rd-text" ${App.speak.busy ? "disabled" : ""}>Verstuur</button>
+        <div class="btn-row" style="align-items:stretch;margin-top:0.75rem;">
+          <input id="rd-text-input" class="input" type="text" spellcheck="false" autocomplete="off" placeholder="Of typ hier je 1 Franse reactiezin en druk op Enter…" style="flex:1;" ${App.speak.busy ? "disabled" : ""} />
+          <button type="button" class="btn btn-secondary" data-speak-action="send-rd-text" ${App.speak.busy ? "disabled" : ""}>Verstuur ↵</button>
         </div>
         ${App.speak.busy ? `<p class="muted" style="margin-top:0.65rem;">✨ Je reactie wordt beluisterd en beoordeeld…</p>` : ""}
       </div>
@@ -809,53 +888,44 @@ export function renderReactionDrillWorkspace(ws) {
       ? `<ul style="margin:0.45rem 0 0;padding-left:1.2rem;">${a1.tips.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>`
       : "";
 
-    let uptakeHtml = "";
-    if (a1.needsRepeat) {
-      const a2 = item.attempt2;
-      uptakeHtml = `
-        <div class="rd-uptake-box">
-          <div class="stage-toolbar">
-            <strong>🔁 Verplichte herhaalstap: zeg de verbeterde zin 1× vlot hardop</strong>
-            ${a2 ? renderCategoryBadge(a2.scorePct) : ""}
-          </div>
-          <div class="rd-model-sentence">« ${escapeHtml(a1.modelRecast)} »</div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-secondary btn-sm" data-speak-action="speak-rd-model">🔊 Beluister modelzin</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-speak-action="speak-rd-model-slow">🐢 Trager</button>
-          </div>
-          ${
-            !item.completed
-              ? `
-                <div class="btn-row" style="align-items:center;">
-                  ${
-                    isRecUptake
-                      ? `<button type="button" class="btn btn-danger" data-speak-action="stop-rec">⏹️ Stop &amp; controleer herhaling</button>
-                         <span class="rec-indicator"><span class="rec-dot"></span> Opname bezig · <span id="speak-rec-timer">${formatTimer(App.speak.recSeconds)} / 00:30</span></span>`
-                      : `<button type="button" class="btn btn-primary" data-speak-action="start-rec-rd-uptake" ${App.speak.busy ? "disabled" : ""}>🎙️ Spreek verbeterde zin in</button>
-                         <label class="btn btn-secondary btn-sm file-label">📎 Audio uploaden<input id="rd-uptake-upload" type="file" accept="audio/*" capture="microphone" hidden /></label>`
-                  }
-                </div>
-                <div class="btn-row" style="align-items:stretch;">
-                  <input id="rd-uptake-input" class="input" type="text" spellcheck="false" autocomplete="off" placeholder="Of typ de verbeterde zin hier (fallback)…" style="flex:1;" ${App.speak.busy ? "disabled" : ""} />
-                  <button type="button" class="btn btn-secondary" data-speak-action="send-rd-uptake-text" ${App.speak.busy ? "disabled" : ""}>Controleer</button>
-                </div>
-                ${App.speak.busy ? `<p class="muted" style="margin:0;">✨ Herhaling wordt gecontroleerd…</p>` : ""}
-              `
-              : ""
-          }
-          ${a2 ? `<div class="muted"><strong>Jouw herhaling:</strong> « ${escapeHtml(a2.transcript)} » — ${escapeHtml(a2.feedback)}</div>` : ""}
+    const a2 = item.attempt2;
+    const uptakeHtml = `
+      <div class="rd-uptake-box">
+        <div class="stage-toolbar">
+          <strong>🔁 Verplichte herhaalstap: zeg de verbeterde zin 1× vlot hardop</strong>
+          ${a2 ? renderCategoryBadge(a2.scorePct) : ""}
         </div>
-      `;
-    } else {
-      uptakeHtml = `
-        <div class="banner" style="margin-top:0.85rem;">
-          <span>✅ <strong>Sterke reactie!</strong> ${a1.modelRecast && a1.modelRecast.toLowerCase() !== a1.transcript.toLowerCase() ? `Modelzin: <em>« ${escapeHtml(a1.modelRecast)} »</em> <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.35rem;" data-speak-action="speak-rd-model">🔊</button>` : "Je mag direct door naar de volgende vraag."}</span>
+        <div class="rd-model-sentence">« ${escapeHtml(a1.modelRecast)} »</div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" data-speak-action="speak-rd-model">🔊 Beluister modelzin</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-speak-action="speak-rd-model-slow">🐢 Trager</button>
         </div>
-      `;
-    }
+        ${
+          !item.completed
+            ? `
+              <div class="btn-row" style="align-items:center;">
+                ${
+                  isRecUptake
+                    ? `<button type="button" class="btn btn-danger" data-speak-action="stop-rec">⏹️ Stop &amp; controleer herhaling</button>
+                       <span class="rec-indicator"><span class="rec-dot"></span> Opname bezig · <span id="speak-rec-timer">${formatTimer(App.speak.recSeconds)} / 00:30</span></span>`
+                    : `<button type="button" class="btn btn-primary" data-speak-action="start-rec-rd-uptake" ${App.speak.busy ? "disabled" : ""}>🎙️ Spreek verbeterde zin in</button>
+                       <label class="btn btn-secondary btn-sm file-label">📎 Audio uploaden<input id="rd-uptake-upload" type="file" accept="audio/*" capture="microphone" hidden /></label>`
+                }
+              </div>
+              <div class="btn-row" style="align-items:stretch;">
+                <input id="rd-uptake-input" class="input" type="text" spellcheck="false" autocomplete="off" placeholder="Of typ de verbeterde zin hier en druk op Enter…" style="flex:1;" ${App.speak.busy ? "disabled" : ""} />
+                <button type="button" class="btn btn-secondary" data-speak-action="send-rd-uptake-text" ${App.speak.busy ? "disabled" : ""}>Controleer ↵</button>
+              </div>
+              ${App.speak.busy ? `<p class="muted" style="margin:0;">✨ Herhaling wordt gecontroleerd…</p>` : ""}
+            `
+            : ""
+        }
+        ${a2 ? `<div class="muted"><strong>Jouw herhaling:</strong> « ${escapeHtml(a2.transcript)} » — ${escapeHtml(a2.feedback)}</div>` : ""}
+      </div>
+    `;
 
     bodyHtml = `
-      <div style="margin-top:0.9rem;">
+      <div style="margin-top:0.95rem;">
         <div class="stage-toolbar">
           <div><strong>Jouw reactie:</strong> « ${escapeHtml(a1.transcript)} »</div>
           ${renderCategoryBadge(a1.scorePct, true)}
@@ -867,22 +937,44 @@ export function renderReactionDrillWorkspace(ws) {
         </div>
         ${tipsHtml}
         ${uptakeHtml}
-        <div class="btn-row" style="margin-top:0.9rem;justify-content:space-between;">
-          <button type="button" class="btn btn-secondary btn-sm" data-speak-action="clear-rd">Stop reeks</button>
-          <button type="button" class="btn btn-primary" data-speak-action="next-rd" ${item.completed ? "" : "disabled"}>${rd.idx + 1 < rd.items.length ? "Volgende vraag →" : "Bekijk resultaat →"}</button>
-        </div>
+        ${item.completed ? `
+          <div class="btn-row" style="margin-top:0.9rem;justify-content:flex-end;">
+            <button type="button" class="btn btn-primary" data-speak-action="next-rd">${rd.idx + 1 < rd.items.length ? "Volgende vraag → (Enter)" : "Bekijk resultaat → (Enter)"}</button>
+          </div>
+        ` : ""}
       </div>
     `;
   }
 
   ws.innerHTML = `
     ${managerHtml}
-    <div class="card">
-      <div class="stacked-bar compact" style="margin-bottom:0.85rem;">
-        <div class="seg-mastered" style="width:${pct}%;"></div>
+    <div class="rd-focus-shell">
+      ${patternFrameHtml}
+      <div class="card rd-focus-card">
+        <div class="stacked-bar compact" style="margin-bottom:0.75rem;">
+          <div class="seg-mastered" style="width:${pct}%;"></div>
+        </div>
+        <div class="stage-toolbar" style="margin-bottom:0.75rem;">
+          <div>
+            <span class="weight-pill">Vraag ${rd.idx + 1} / ${rd.items.length}</span>
+            <span class="weight-pill" style="margin-left:0.35rem;">${regLabel}</span>
+            ${doelBadge}
+          </div>
+          <div class="btn-row" style="gap:0.4rem;">
+            <button type="button" class="btn btn-secondary btn-sm" data-speak-action="toggle-tts">${App.speak.ttsEnabled ? "🔊 Auto-stem: aan" : "🔇 Auto-stem: uit"}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-speak-action="clear-rd">✕ Stop reeks</button>
+          </div>
+        </div>
+        ${prevFeedbackHtml}
+        ${audioBoxHtml}
+        ${bodyHtml}
+        <div class="rd-shortcut-bar">Enter: spreek / verstuur / volgende · Spatie: opnemen &amp; stoppen</div>
       </div>
-      ${audioBoxHtml}
-      ${bodyHtml}
     </div>
   `;
+
+  if (rd.lastInputMode === "tekst" && !App.speak.busy) {
+    const focusId = !item.attempt1 ? "rd-text-input" : !item.completed ? "rd-uptake-input" : null;
+    if (focusId) document.getElementById(focusId)?.focus();
+  }
 }

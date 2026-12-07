@@ -11,6 +11,7 @@ import {
   updateWordMastery,
 } from "../frans2_oefenapp/js/utils.js";
 import { parseGeminiJsonSafe, renderPromptTemplate } from "../frans2_oefenapp/js/api.js";
+import { getSharedDrillPattern } from "../frans2_oefenapp/js/reaction.js";
 
 // 1. scoreToCategory thresholds
 assert.equal(scoreToCategory(0).id, "onvoldoende");
@@ -120,5 +121,31 @@ const rendered = renderPromptTemplate("Thema: {{thema}}\n\n\nExtra: {{extra}}\nA
   count: 5,
 });
 assert.equal(rendered, "Thema: Habiter\n\nExtra: \nAantal: 5");
+
+// 7. getSharedDrillPattern
+assert.deepEqual(
+  getSharedDrillPattern({
+    wfLabel: "Habiter — Ontkenning",
+    patternRule: "Antwoord ontkennend met ne… pas.",
+    items: [{ context_nl: "Hint 1" }, { context_nl: "Hint 2" }],
+  }),
+  { title: "Habiter — Ontkenning", rule: "Antwoord ontkennend met ne… pas." }
+);
+assert.deepEqual(
+  getSharedDrillPattern({
+    wfLabel: "Manuele reeks",
+    patternRule: "",
+    items: [{ context_nl: "Gebruik ne… jamais." }, { context_nl: "Gebruik ne… jamais." }],
+  }),
+  { title: "Manuele reeks", rule: "Gebruik ne… jamais." }
+);
+assert.equal(
+  getSharedDrillPattern({
+    wfLabel: "Vrije reeks",
+    patternRule: "",
+    items: [{ context_nl: "Opdracht A" }, { context_nl: "Opdracht B" }],
+  }),
+  null
+);
 
 console.log("logic_test.mjs: ALL TESTS PASSED");

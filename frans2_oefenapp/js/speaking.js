@@ -903,6 +903,8 @@ export function renderSpeakHttpsHint() {
 
 export function renderSpeakingModule() {
   if (!App.curriculum) return;
+  const isDrillFocus = App.speak.mode === "reactiedrill" && Boolean(App.speak.reaction) && !App.speak.reaction.finished && !App.speak.rdManagerOpen;
+  document.getElementById("tab-spreken")?.classList.toggle("rd-focus-active", isDrillFocus);
   renderSpeakHttpsHint();
   renderSpeakVoiceHint();
   renderSpeakingModeBar();

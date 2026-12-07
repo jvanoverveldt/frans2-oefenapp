@@ -2466,3 +2466,77 @@ body {
   flex-direction: column;
   gap: 0.5rem;
 }
+
+#tab-spreken.rd-focus-active > .drill-controls,
+#tab-spreken.rd-focus-active > .section-header,
+#tab-spreken.rd-focus-active > #speak-archive {
+  display: none;
+}
+
+.rd-focus-shell {
+  max-width: 780px;
+  margin: 0.35rem auto 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.rd-pattern-frame {
+  background: var(--accent-soft);
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.85rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.rd-pattern-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.rd-pattern-text {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.rd-focus-card {
+  border: 2px solid rgba(37, 99, 235, 0.25);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  padding: 1.35rem 1.45rem;
+  background: var(--surface);
+}
+
+.rd-prev-ok {
+  background: var(--ok-soft);
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.8rem;
+  margin-bottom: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.rd-item-hint {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.rd-shortcut-bar {
+  margin-top: 0.9rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
